@@ -14,16 +14,15 @@
 - M3 veze `0f9a11c`; 12 COVERED path/title ankera provjerenih; seed 20261127 uzorak od 5.
 - R6 M4: dodatak `8c765d2`, audit `d983d6c`, dizajn `5f25f80`, plan `f70f3ba`, matrica `ca66dc3`.
 - M4 veze `347b4db`; 16 COVERED path/title ankera provjerenih; seed 20261127 uzorak od 5.
+- R4 lint log uklonjen `61a162c`; `INVENTAR.md` wrap fix `7765f23`.
+- Završni `audit-lint --all`: 27 fajlova zeleno (2026-11-27).
 - M1/M2/M3/M4 audit je statički; bez testova, builda, DB/RLS runtime, deploy-a ili pilota.
 
 ## U radu
-- R6 dokumenti M2 → M1 → M3 → M4 su završeni i pushani.
-- Završni R6 lint/log cleanup i izvještaj su na čekanju.
+- R6 M2 → M1 → M3 → M4 je završen; konačna lint provjera zelena.
 
 ## Sljedeće
-- Ukloniti `R4-audit-lint-all.txt` tek sada, na kraju R6.
-- Iz repo root-a pokrenuti `node v2/docs/audit-program/tools/audit-lint.mjs --all`.
-- Prijaviti stvarni broj zelenih fajlova u najviše 25 linija i stati.
+- Nema; R6 audit je završen i izvještaj je spreman.
 
 ## Pitanja za vlasnika
 - G0: `pilot-ready` ref/deploy i C.1 odobrenje ostaju nerazjašnjeni.
