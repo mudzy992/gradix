@@ -31,6 +31,10 @@ COPY packages/config packages/config
 COPY packages/domain packages/domain
 COPY packages/contracts packages/contracts
 COPY apps/web/src/server apps/web/src/server
+# Worker imports report-job code from the web server. Its `@/*` alias is defined by this
+# tsconfig and resolves `@/lib/labels` into the source below; both are needed by esbuild.
+COPY apps/web/tsconfig.json apps/web/tsconfig.json
+COPY apps/web/src/lib apps/web/src/lib
 COPY packages/db packages/db
 COPY apps/worker apps/worker
 # `@gradix/domain` i `@gradix/db` NE grade se odvojeno: njihov `exports` pokazuje na `src/*.ts`,
