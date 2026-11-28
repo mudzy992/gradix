@@ -1,77 +1,90 @@
-# Modul 4 — Radnici: plan nakon trijaže
+# M04 — Radnici: plan nakon trijaže
 
 **Snimak:** 2026-11-27 · **Osnova:** [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [specifikacija 04](../../specs/04-radnici.md), [specifikacija 02](../../specs/02-obaveze-s-rokom.md).
 
-**Status:** fazni prijedlog; nijedna stavka nije odobrena za implementaciju ili započeta. M4 kandidati/težine čekaju vlasničku trijažu. Zaključane specifikacije i poslovni kod ostaju netaknuti do **`KREĆEMO U KODIRANJE: 4`**.
+**Status:** audit plan; nijedan paket nije započet u business code. M04-F001–F012/težine čekaju vlasničku trijažu. Spec/code ostaju netaknuti do **`KREĆEMO U KODIRANJE: 4`**.
 
-## 1. Kapije prije koda
+## 1. Kapije
 
-1. Vlasnik potvrđuje dispoziciju/težinu M4-01–M4-12 i efektivni opseg liste radnika za PM/šefa, uključujući active-vs-historical assignment.
-2. Razriješiti offboarding uz DB assignment-workday guard; membership/session ponašanje kad se zadržava globalni nalog; značenje `setWorkerActive`; i retencijski datum/tombstone naspram fizičkog brisanja attachment reda.
-3. Definisati fallback odgovorne osobe kad supervisor nema aktivni nalog i pravilo za nerazriješen/ambiguous supervisor pri worker importu.
-4. Potvrditi OZO šablon UI i veličine po stavci; za novi obrazac ili ekran pribaviti `UI-ODOBRENJE`. Potvrditi M4↔M5 interfejs za `drive_vehicle` warning i M4↔M2 odgovornog/retenciju.
-5. Sačuvati zaključane specifikacije 02/04. Svaka tražena promjena pravila vraća se vlasniku prije dizajna/koda. Nema DB probe/preflight/deploy dok nije zasebno naručeno.
+1. Vlasnik zatvara M4 role/scope, bulk semantics, offboard/assignment, membership/sessions, attachment retention, supervisor fallback, PPE and category warning questions.
+2. Ako promjena M2/M3/M5/M6 ownership ili locked spec pravila treba, zaustaviti i tražiti owner odluku; ne zaključivati iz statičkog koda.
+3. Prije novih columns/tables/entity types: migration + RLS/FORCE RLS + grants + generated schema + `privilege-matrix.tsv` + DB preflight/test plan.
+4. Novi UI screen/pattern traži `UI-ODOBRENJE` prije build-a. Mobile nije scope.
+5. Business code/migrations/worker/DB/deploy se ne mijenjaju prije `KREĆEMO U KODIRANJE: 4`.
 
-## 2. Predloženi redoslijed
+## 2. Paketi rada
 
-### Korak A — Vidljivost i API ugovori (M4-01/02)
+### P1 — Worker role/scope i CRUD contract (M04-F001/F002)
 
-**Površine:** `/api/workers`, `equipment-service.ts#listWorkers/updateWorker`, `worker-service.ts#workerVisible`, `permissions.ts`, `WorkerInput`, radnička lista/forma.
+**Površine:** `/api/workers/**`, `equipment-service.ts#listWorkers/updateWorker`, `worker-service.ts#workerVisible`, `permissions.ts`, `WorkerInput`, list/profile UI.
 
-**Cilj:** actor context dođe do liste i svi worker read/write endpoints imaju jedan odobren role∩session-scope predicate. Dogovoriti active/historical assignment semantiku. Razdvojiti pravi sparse PATCH od full-form ugovora; izostavljeno polje ostaje nepromijenjeno.
+**Ishod:** odobren M4 role×session scope i current-vs-historical assignment; server helper primijenjen kroz list/detail. PATCH je jasno partial merge ili replacement, bez implicit null/default.
 
-**Gate:** role/scope test matrix za listu i detail, projekat/SELF/cross-company; sparse patch, explicit-null, required merge i invalid input bez djelimične izmjene. Ne zaključivati M4 policy samo iz M3 nalaza.
+**Gate:** svi M4 roles, other company/anonymous, COMPANY/PROJECTS/SELF; sparse, explicit-null, missing required, invalid merged value i concurrent patch; no data leak/partial write.
 
-### Korak B — Historija i atomarnost bulk operacija (M4-03/04)
+### P2 — Worker history i rates (M04-F003)
 
-**Površine:** `equipment-service.ts#updateWorker/setWorkerActive`, `worker-service.ts#patchWorkerProfile/addRate/closeRate/bulkWorkers/offboardWorker`, `worker_history`, `audit_events`, bulk route/contracts.
+**Površine:** profile/base/active/bulk/rate/offboard writers, `worker_history`, `audit_events`, `worker_rates`, rate permission/UI.
 
-**Cilj:** implementacijski prijedlog iz dizajna: history + audit za sva polja iz speca; validacija svih targeta prije write-a; sve-ili-ništa za ekipu, nadređenog i grupnu stopu.
+**Ishod:** history coverage za svako field/write path iz speca; append-only old/new + actor/reason, audit atomicity, rate amount immutability.
 
-**Gate:** fault injection ili DB constraint za svaku bulk akciju daje nula DB promjena; success piše tačne N history redove i batch audit u istoj transakciji; single i bulk mijenjaju iste propisane history fields; sensitive values se ne izlažu kroz history API bez prava. Spec 04 ostaje mjerodavna ako postojeći test očekuje djelimičan uspjeh.
+**Gate:** single/bulk/active/rate/offboard writes upisuju očekivani history set; DB exception rollbacka source+history+audit; sensitive values redacted; overlapping validity odbija.
 
-### Korak C — Offboarding, assignment i account granice (M4-05/06)
+### P3 — All-or-nothing bulk (M04-F004)
 
-**Površine:** `worker-service.ts#offboardWorker`, `/api/workers/:id/offboard`, `WorkerOffboardInput`, `/api/workers/:id/active`, `r3_assignment_history_guard`, company membership/session/auth tokovi.
+**Površine:** `bulkWorkers()`, route, contract, validation, history/audit, list selection/UI.
 
-**Cilj:** sačuvati historijski workday i assignment; prekinuti buduću radnu raspoloživost kroz odobren assignment lifecycle; povrat/otpis, membership, sesije, obaveze, worker status, history/audit su atomski. Globalni nalog i firma-membership su odvojene odluke.
+**Ishod:** full target set validate-then-write u jednom transaction commit; ako jedan target/rate/supervisor invalid, 0 izmjena. Existing test očekuje partial behavior pa je policy gate obavezan prije promjene.
 
-**Gate:** postojeći pozitivan test ostaje; dodatni assignment sa stvarnim workday-om u njegovom periodu mora uspješno proći odobrenu zatvarajuću semantiku ili dati stabilnu typed grešku bez djelimičnog offboarda. Više firmi: odlazak gasi samo membership/sesije firme koja se napušta; `keepUserAccount` true/false i `setWorkerActive` ne zaobilaze pravilo. Testirati opremu, otpis reason, rollback, ponovni zahtjev, duty/deadline i reaktivaciju. Ne uklanjati/zaobilaziti DB guard.
+**Gate:** all three actions (team/supervisor/newRate), valid+invalid mixed batch, empty/duplicate target, overlap, concurrent retry; verify 0 rows/history/audit changes on any failure.
 
-### Korak D — Retencija i fotografija (M4-07/08)
+### P4 — Offboarding, assignment, membership (M04-F005/F006)
 
-**Površine:** `attachments-purge.ts`, worker `attachments.purge`, `attachments` DDL/grants, attachment service/access, worker profile schema/service, spec 02 retencija.
+**Površine:** `offboardWorker`, `WorkerOffboardInput`, active endpoint, `project_assignments`, M3 history guard, `memberships`, `sessions`, auth context.
 
-**Cilj:** izabrani datum početka osjetljive retencije (`ended_at` ili deactivate fallback) i potvrđen row/tombstone lifecycle; minimalno privilegovan purge uz audit bez sadržaja. Fotografija dobija ownership kroz attachment servis, validaciju i worker permissions, ne raw `photoObjectKey` update.
+**Ishod:** approved end-date operation preserving M3 workday/assignment history; company membership and sessions close atomically; `keepUserAccount`/reactivation/active toggle semantics explicit.
 
-**Gate:** pre/post 24 mjeseca i fallback slučajevi; objekat nedostupan → status ostaje pokušljiv; retry idempotentan; nakon uspjeha nema dostupnog sadržaja, audit bez sadržaja, DB metadata odgovara odluci. Foto: 5 MB, image bytes, tenant/worker IDOR, zamjena i pristup. Za bilo koju schema/grant promjenu traži se DB preflight i effective ACL test nakon kodne kapije.
+**Gate:** assignment with workday within active interval, prior/later end date, issuance outstanding/write-off, multiple memberships, linked/unlinked user, keep true/false, retries and rollback; DB guard remains enabled.
 
-### Korak E — Nadređeni, obaveze i import (M4-09/10)
+### P5 — Sensitive attachment retention and worker photo (M04-F007/F008)
 
-**Površine:** `obligation-service.ts#createObligation`, `obligation-requirement-service.ts#createMissingObligations`, `obligation-import-service.ts#applyImport`, `import-service.ts#loadSupervisorIndex/insertWorkerRow`, rute/forme za odgovornu osobu.
+**Površine:** `attachments-purge`, worker job, M2 retention policy, attachment access/upload, worker profile schema/routes, ACL.
 
-**Cilj:** jedan supervisor→user membership resolver za worker obligation tokove; explicit responsible uvijek pobjeđuje; bez sigurnog supervisor fallbacka čeka se vlasnička odluka. Import preview razrješava reference postojećih i novih radnika bez tihog `NULL`.
+**Ishod:** approved retention clock fallback and tombstone/delete behavior; photo uses controlled attachment ownership, not raw object key update. Any SECURITY DEFINER or delete capability is narrowly scoped and tenant checked.
 
-**Gate:** direct/missing/import/replace putanje, supervisor linked/unlinked/inactive/no membership, same-file parent, ambiguous/unmatched names, duplicate import; preview bez upisa i bez automatskog spajanja osoba.
+**Gate:** date boundaries/deactivation fallback; object delete failure/retry; no sensitive audit payload; photo actual bytes/MIME/5MB, worker/company IDOR, replace/read/purge; effective ACL/RLS preflight.
 
-### Korak F — OZO workflow i category warning (M4-11/12)
+### P6 — Supervisor obligations and worker import (M04-F009/F010)
 
-**Površine:** PPE template API/service/DDL, worker detail dialogs, OZO settings page, `WorkerIssuanceInput`, `can-use-entity.ts`, `usage-service.ts`, `haul-service.ts` i M5 interface.
+**Površine:** `obligation-service`, missing/import/replacement flows, `import-service#loadSupervisorIndex/insertWorkerRow`, preview UI.
 
-**Cilj:** šablon se kreira/uređuje/izdaje u webu uz jednu atomarnu stavku po red; `sizeRequired` pokriven po stavci; M4 driving category vraća warning-only `CATEGORY` signal u turi. M2 expiry remains separate blocking obligation.
+**Ishod:** one supervisor→user+active membership resolver and owner-approved fallback; preview resolves existing and same-workbook parents before any apply.
 
-**Gate:** UI i contract tok za individual/template XOR; required sizes, više veličina, invalid template/quantity, all-or-nothing issue and returns; driver matching/mismatching categories; missing/expired license separate from category. Novi UI obrazac čeka `UI-ODOBRENJE`.
+**Gate:** explicit responsible precedence, supervisor has/no user, inactive/no membership, same-file parent, ambiguous/unmatched, blank, duplicate, direct/missing/import/replace; preview does not write and failed references are not silently nulled.
 
-### Korak G — Provjera i dokaz
+### P7 — PPE template and driving category seam (M04-F011/F012)
 
-Tek poslije zasebne kodne fraze: pokrenuti ciljane unit/server integration/UI tests, DB RLS/grant/preflight, race/rollback probe, typecheck/lint/build. Prikazati komande, datum i stvarni rezultat. Testni fajl, migracija ili CI status sami ne dokazuju deploy ni živu bazu. Deploy/pilot/owner review ostaju zasebne kapije.
+**Površine:** PPE templates API/service/DDL, worker dialogs, settings UI, `can-use-entity`, `usage-service`, `haul-service`, M5 contract.
 
-## 3. Testni ankeri i zavisnosti
+**Ishod:** existing template API connected to approved UI; single-vs-template contract unambiguous; per-item sizeRequired; category warning signal wired to haul; M2 expiry remains separate.
 
-- Server: `phase3.integration.test.ts` (osjetljivi profil, stope, dopust, issuances, offboard, bulk); `scope-roles.integration.test.ts`; `equipment-isolation.integration.test.ts`; `import.integration.test.ts`.
-- UI: `workers-client.test.tsx`, `worker-detail-client.test.tsx`.
-- Worker/DB: `company-ids.integration.test.ts` (retencija starih pending priloga); F3 migration/bootstrap grants/preflight matrix.
-- Zavisnosti: M1 (membership/sesije/ACCESS), M2 (obaveze, odgovorni, attachment retention), M3 (assignment history/workdays), M5 (haul warning consumer), M6 (rate-at-work-date). Mobilni kod/UI/test nije uključen.
-- Navedeni ankeri nisu pokrenuti u ovom auditu. Nema dokaza o ciljnom DB stanju, test prolazu, deployu ili pilotu.
+**Gate:** multi-item atomic issue, required per-item sizes, invalid template/quantity, partial returns, tenant isolation, create/update/delete grants; category match/mismatch warning only, expired licence blocker separately tested.
 
-**Trenutna faza ostaje statički audit.** Ni jedan korak iz ovog plana nije započet u poslovnom kodu.
+### P8 — Verification and evidence
+
+After implementation authorization, run targeted server/UI integration tests, DB migration/RLS/grants/preflight, typecheck, lint/build and rollback/race probes. Record exact command and outcome. Worker schedule/config, production deployment, real object storage, live notification and owner pilot are separate evidence; test-file presence alone is not proof.
+
+## 3. Dependencies and risks
+
+- M1: global account, membership, sessions and ACCESS audit. M2: obligations, responsible person and sensitive attachment retention. M3: assignment history/workday guard. M5: haul/category consumer. M6: rate at work date/payroll.
+- Offboarding may touch workday-guarded assignment history and multi-company membership; no trigger/grant shortcut is acceptable.
+- Attachment row deletion may conflict with no-DELETE app grants; solve through least-privilege tenant worker/DB path only after owner/DB security review.
+- Import preview/apply is shared across worker/equipment/project data; do not make a broad import transaction change without identifying owner boundary.
+- M4 existing tests include expected partial bulk behavior, while locked spec requires atomicity; do not silently update expected policy without owner disposition.
+- No mobile work, new visual pattern, test run, DB mutation, deployment or pilot is included in this audit plan.
+
+## 4. ODLOŽENO
+
+Nema novih nalaza izvan M04-F001–M04-F012. Vlasnički odgovori su potrebni za M4 scope, partial-vs-replacement PATCH, bulk spec/test conflict, assignment end-date, account/membership/session semantics, retention fallback and tombstone, responsible fallback/import references, PPE screen/size/DELETE, and category warning ownership. Tehnički API/schema/race details slijede nakon tih odluka.
+
+**Trenutna faza ostaje statički audit.** Nijedan paket nije implementiran.
