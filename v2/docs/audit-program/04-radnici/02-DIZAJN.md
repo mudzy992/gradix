@@ -1,74 +1,85 @@
-# Modul 4 — Radnici: ciljni dizajn
+# M04 — Radnici: ciljni dizajn
 
-**Snimak:** 2026-11-27 · **Osnova:** [01-AUDIT.md](01-AUDIT.md), [zaključana specifikacija 04](../../specs/04-radnici.md), [specifikacija 02](../../specs/02-obaveze-s-rokom.md), [PRAVILA.md](../PRAVILA.md).
+**Snimak:** 2026-11-27 · **Osnova:** [01-AUDIT.md](01-AUDIT.md), [specifikacija 04](../../specs/04-radnici.md), [specifikacija 02](../../specs/02-obaveze-s-rokom.md), [RULES](../RULES.md).
 
-**Status:** prijedlog za trijažu; nije odobren za kodiranje. Nalazi i težine ostaju kandidati. Specifikacije 02/04 se ne mijenjaju ovim dokumentom. Poslovni kod ostaje netaknut do **`KREĆEMO U KODIRANJE: 4`**.
+**Status:** prijedlog za vlasničku trijažu; nije odobren za kodiranje. Nema posebne M4 odluke u `ODLUKE.md`. Specifikacije i business code ostaju netaknuti do **`KREĆEMO U KODIRANJE: 4`**.
 
 ## 1. Cilj i granice
 
-Dosljedna kadrovska evidencija u webu: radnik ostaje odvojen od korisničkog naloga; čitanje/izmjene poštuju tenant i odobreni role/scope; bitne promjene imaju i audit i čitljivu historiju; grupne izmjene su sve-ili-ništa; odlazak čuva historiju rada, prekida pristup firmi i pokreće dogovorenu retenciju; OZO set, fotografija, rokovi i vozačke kategorije idu kroz svoje vlasničke servise.
+M4 je web/API evidencija osobe-radnika i njenih firmnih veza, ne korisnički nalog, obračun plaće, workday niti machine entity. Scope: `v2/apps/web`, shared package seams, M4-owned DB/worker paths. M2 owns obligations/retention policy, M3 owns workday/assignment history, M5 owns haul consumer, M1 owns memberships/sessions/ACCESS. `00-VEZE.md` bilježi handoffe.
 
-Obuhvat je web/API, M4 server servisi, potrebni shared contracts/domain, DB migracije/grants/RLS i worker. Mobilni UI/kod/test nije predmet ovog programa; M4 mobile specifikacija je handoff, ne ovlaštenje za mobile izmjene. Ne dodavati novu UI paradigmu bez `UI-ODOBRENJE` i pregleda kataloga. Ne širiti M4 na obračun M6, workday M3 ili machine/tura poslovna pravila M5 mimo jasnog interfejsa.
+Ne audituje se mobile UI/code/tests. Specifikacija mobile-a nije ovlaštenje za mobile izmjene. Koristiti postojeće web stranice/komponente gdje moguće; za novu stranicu/obrazac ili visual pattern zatražiti `UI-ODOBRENJE` prema RULES.
 
-## 2. Ciljne invarijante
+## 2. Actor, scope, read/write boundary
 
-### 2.1 Jedan M4 vidljivosti i PATCH ugovor — M4-01/02
+- Izvesti tenant, authenticated actor i role u route/service boundaryju; `companyId` iz body/query ne daje dozvolu. Svaki worker ID, supervisor, issuance, rate i history lookup mora biti u istoj firmi.
+- Prije implementacije vlasnik definiše M4 vidljivost za OWNER/ADMIN, PROJECT_MANAGER, SITE_SUPERVISOR, ACCOUNTANT, SELF i `COMPANY`/`PROJECTS` session oblike. M3 policy se ne prenosi na M4 automatski.
+- Lista/detail/history/rates/leave/issuances koriste jedan provjerljiv worker visibility helper. Sensitive polja se izdvajaju iz osnovnog DTO-a; bez `workers.sensitive.view` vraća se `null`/redacted shape i nijedan attachment key ne ulazi u payload.
+- Profile sensitive read piše ACCESS audit; profile update traži `workers.manage`/reason prema ugovoru. Rate payload ima zasebne `workers.rates.view/manage` capability-je.
+- API scope je autoritativan; skriven meni/button nije security. Druga firma i unauthenticated request se testiraju u API i DB sloju.
 
-- Lista, profil, historija, stope, dopust i zaduženja koriste eksplicitan server-side worker access predicate; query `workerIds`, UI filter ili tenant ID sami nisu role/scope granica.
-- OWNER/ADMIN, PM/šef i `COMPANY`/`PROJECTS`/`SELF` se mapiraju prema vlasnički potvrđenoj M4 politici. Ne prenositi automatski M3-ovu policy odluku na M4 bez potvrde. Razriješiti jesu li PM/šef vidljivost i historical worker lookup vezani za trenutno važeću ili historijsku dodjelu.
-- `PATCH /api/workers/:id` treba imati nedvosmislen ugovor: ili partial patch uz merge s postojećim zapisom i pravilo „izostavljeno ostaje isto“, ili full replacement metod/ugovor. Eksplicitni `null` čisti samo dozvoljena nullable polja. Validirati spojeni zapis u tenant transakciji; ne pretvarati izostanak angažmana u `PERMANENT`.
-- Osjetljiva polja ostaju odvojena: bez `workers.sensitive.view` nema vrijednosti ni indikacije njihovog postojanja; privilegovano čitanje je `ACCESS` audit; izmjena traži dozvolu i razlog. Satnice su samo za dozvoljene role.
+## 3. Worker CRUD i historija
 
-### 2.2 Historija i masovne izmjene — M4-03/04
+### 3.1 API shape
 
-- `worker_history` bilježi sve polja iz §1.7.27 kroz single, bulk, aktivaciju i offboarding putanje; izmjena satnice bilježi `valid_from`/`valid_to` promjenu i audit. Audit events ostaje odvojeni pravni trag; oba sloja upisuju se u istoj transakciji.
-- Bulk `changeTeam`, `changeSupervisor` i `newRate`: prvo provjeriti sve targete, scope/aktivnost, supervisor membership i rate overlap; nakon validacije primijeniti N izmjena kao jedan commit. Bilo koja greška daje 0 promjena. Odgovor smije prikazati po-redne razloge, ali ne i „uspješnu“ djelimičnu primjenu. Drugačija semantika zahtijeva izmjenu zaključane specifikacije.
-- Ne unositi imena, kontakt ili osjetljive vrijednosti u audit metadata ako identifikator i field key zadovoljavaju dokazni zahtjev.
+- Za `PATCH /api/workers/:id` odabrati jedno: pravi sparse patch (merge s postojećim row-om prije validacije) ili eksplicitan replacement ugovor. Ne koristiti `.partial()` schema uz full-field validator/overwrite.
+- `undefined` znači „ne mijenjaj“ samo na partial API-ju; eksplicitni `null` dopušten je samo za nullable polja. Required polja se validiraju na spojenom stanju, bez defaultanja izostavljenog engagementa u `PERMANENT`.
+- Optimistic concurrency/version ili row-lock semantika mora spriječiti da paralelni patch izgubi polje. Audit metadata sadrži actor, field keys i reason, ne unnecessary sensitive payload.
 
-### 2.3 Odlazak, nalog, assignment i retencija — M4-05/06/07
+### 3.2 History, audit i rates
 
-- Offboarding ostaje jedna transakcija: razduženja/povrat/otpis s razlogom, historijski ispravan završetak dodjela, company membership i sesije, obaveze, `ended_at`/`is_active`, history i audit. Ne brisati radnika ni historijski workday/assignment; DB history guard se ne zaobilazi.
-- Prije implementacije mapirati assignment lifecycle: `voided_at` ima drugi smisao od urednog završetka assignment perioda i može biti zabranjen kad je workday historijski dokaz. Vlasnik/odgovorni M3 dizajn mora potvrditi dozvoljeni put koji zaustavlja budući rad, ali čuva `from_date`, datum rada i dokaz. Ako nema takvog ugovora, stati i tražiti odluku, ne skidati guard.
-- Odvojiti identitet naloga od članstva u firmi: odlazak najmanje zatvara membership i sesije te firme. `keepUserAccount` može, ako vlasnik potvrdi, zadržati globalni nalog za drugu firmu; ne smije zadržati pristup/sesiju u firmi koja je radnika odjavila. Definisati kako se vraća pristup i kakav je efekat zasebnog `setWorkerActive(false)` — privremena deaktivacija ili prestanak.
-- Retencija prati jedinstven, auditujući datum: `ended_at`, odnosno odobreni datum deaktivacije kad `ended_at` nema. Uskladiti M2 zahtjev „objekat + red“ s `attachments` tombstone/no-DELETE ACL-om. Ne dodavati široki DELETE grant; ako je fizičko brisanje obavezno, dizajnirati najmanje privilegovani tenant-safe purge put i dokazati ga na DB preflightu. Log/audit ne smije sadržati fajl ni osjetljivi sadržaj.
+- `worker_history` pokriva sva polja koja §1.7.27 navodi, kroz profile, osnovni update, active flag, bulk, offboarding i rates; svaki row sadrži old/new, actor, timestamp i reason.
+- `audit_events` ostaje odvojeni compliance event. History + audit + worker/rate update se commit-uju/rollback-uju u istoj firmnoj transakciji.
+- Stopa je immutable amount history: novu stopu insertovati, postojeću zatvoriti samo kroz `valid_to`; ne ažurirati iznos. Validity overlap provjerava se na app i DB granici. Payroll M6 čita stopu na workday; M4 ne računa plaću.
 
-### 2.4 Fotografija kroz attachment vlasništvo — M4-08
+## 4. Bulk edit i offboarding
 
-- Uvesti specifičan `/api/workers/:id/photo` tok kroz postojeći attachment/upload servis, uz `WORKER` entity ownership samo nakon dogovora o table key, read/write permission, RLS i cleanup.
-- Upload validira stvarne bajtove i `image/*`, veličinu do 5 MB i pripadnost radniku istoj firmi; `photoObjectKey` nije slobodno polje koje klijent može prepisati. Prikaz koristi samo provjereni, dozvoljeni objekt; promjena/zamjena/uklanjanje ostavlja audit i dogovoreni lifecycle.
-- Ne proširivati generički attachment endpoint bez razrade specifičnih prava: worker fotografija je u M4, dok su medicinski dokumenti M2 osjetljivi.
+- Bulk team/supervisor/rate request: tenant/auth checks, učitati i validirati kompletan target set, aktivnost/hired-date, supervisor membership i rate overlap, pa uraditi sve promjene jednim transaction commitom. Ako jedan red ne valja, nula promjena; `skipped` lista ne može prikrivati partial commit. M4-04 i testni expected behavior su otvoreni dok vlasnik trijažu ne zatvori.
+- Offboarding is one transaction with issuance return/write-off reason, assignment lifecycle, worker status/dates, company membership/session revocation, relevant obligations, history and audit. Ne briše worker, assignments ili workdays.
+- Prije implementacije razriješiti `voided_at` naspram urednog assignment end datuma kad je M3 workday u periodu. Ne ukidati R3 guard: zabilježiti historiju, ali spriječiti novu work availability kroz odobren put.
+- Odvojiti `users.is_active`, `memberships.is_active`, worker status i sessions. `keepUserAccount` ne može značiti zadržati membership/sesiju u firmi koja završava angažman. Vlasnik definiše razliku offboard vs `setWorkerActive` i reactivation.
 
-### 2.5 Odgovorni za rokove i uvoz nadređenog — M4-09/10
+## 5. Attachments, photo i retention
 
-- Za obavezu `WORKER` bez eksplicitnog `responsible_user_id`, izvesti nadređenog kroz `workers.supervisor_id` → njegov `workers.user_id`, pa validirati aktivno članstvo iste firme. Eksplicitni odgovorni pobjeđuje.
-- Vlasnik treba odrediti fallback kad je supervisor radnik bez naloga, neaktivan, nema membership ili supervisor ID nije razriješen. Kandidati su eksplicitno NULL/unassigned s vidljivim upozorenjem ili drugi odobreni član; ne pretpostavljati actor-a kao nadređenog. Isti helper važi za direct create, missing-create, import i replace; obaveze koje nisu za radnika ne nasljeđuju supervisor.
-- Worker import prvo razriješi sve supervisor reference u previewu (siguran ID ili jedinstveno ime), uključujući novog nadređenog iz istog fajla. Nepostojanje, višeznačnost ili neaktivnost moraju biti vidljive prije apply-a. Ne spajati osobe automatski bez sigurnog ključa; `supervisor_id=NULL` samo uz eksplicitan prazan/odobren fallback.
+- Worker profile photo ide kroz postojeći attachment upload/read service sa provjerom worker ownership/tenant, bytes+MIME, 5 MB limit i lifecycle. Klijent ne upisuje proizvoljni `photoObjectKey` kroz običan profile PATCH.
+- Proširenje attachment entity/access traži odgovarajući API permission, grants/RLS, migration, metadata schema, test i worker purge interaction. Medicinski/sensitive dokumenti ostaju M2 ownership.
+- M2 policy određuje sensitive attachment retention; prije koda potvrditi fallback datum kada nema `ended_at` i da li se objekat nakon purgea mora fizički obrisati i metadata row ukloniti ili tombstone ostaje.
+- Nema širokog DELETE granta. Ako row removal zahtijeva privileged cleanup, izraditi tenant-safe least-privilege worker/DB function i provjeriti `privilege-matrix.tsv`/effective ACL. Purge retry je idempotentan i ne zapisuje sadržaj u audit.
 
-### 2.6 OZO šabloni i vozačke kategorije — M4-11/12
+## 6. Obligations i import references
 
-- Dovršiti šablon-radni tok po §1.4.19: uredski ekran za upravljanje; kartica radnika bira šablon i izdaje set jednim klikom; pojedinačni povrat ostaje po redovima. API ugovor je ili pojedinačna `itemName` ili `templateId`, ne traži neiskorišten `itemName` uz šablon.
-- `sizeRequired` je pravilo, ne dekoracija: tražiti/validirati veličinu za svaku stavku koja to zahtijeva; ako set ima različite veličine, prenositi per-item vrijednosti. Odbiti praznu/nevažeću stavku prije bilo kakvog insert-a; cijeli set atomaran. DB guard i API schema treba da štite isti dozvoljeni oblik. Provjeriti DELETE namjeru šablona: zaključana spec dopušta DELETE rutu, dok grants komentari opisuju no-delete — dokumentaciju uskladiti nakon vlasničke odluke.
-- `driving_categories` ulazi u zajednički usage decision kao `CATEGORY` warning za `drive_vehicle`/turu; ne blokira vožnju. Istekla vozačka kao M2 dokument/obaveza je odvojeni signal, s vlastitom blokirajućom politikom. M5 i M4 dogovaraju jedan interfejs bez dupliranja pravila u `haul-service`.
+- Worker obligation responsible mapping je `workers.supervisor_id` → `supervisor.workers.user_id` → active membership same company. Explicit responsible user ima prednost. Vlasnik bira fallback za supervisor bez naloga/neaktivan/bez membership; ne koristiti actor tiho.
+- Isti helper treba služiti direct create, missing obligation, import/replace i list/notifications; obaveze drugih entity type-a ne nasljeđuju worker supervisor.
+- Worker workbook preview razriješi supervisor reference prije apply: existing same-company active worker, new worker in same workbook, blank, unmatched i ambiguous cases. Pokazati upozorenje/grešku prije write-a; ne postaviti `supervisor_id=NULL` tiho niti automatski spajati identitete bez sigurnog ključa.
+- Import preview ostaje read-only. Apply i history/audit moraju slijediti ugovor batch transakcije koji vlasnik potvrdi za M4; postojeći general import test ne smije se pretpostaviti da pokriva supervisor references.
 
-## 3. DB/tenant i međumodulske granice
+## 7. OZO i driving categories
 
-- Svaki servisni tok ostaje u `withCompany`; provjeriti `company_id`, RLS/FORCE RLS, composite FK, minimalni grant i efektivni `gradix_app` privilegij. Migracija/grant fajl nije dokaz primjene.
-- M1 vlasništvo: korisnički identitet, membership, sesije i ACCESS audit. M2: worker obligations, odgovorni, prilozi i purge ugovor. M3: assignment/workday istorijska zaštita. M5: haul/vozački usage consumer. M6: stopa na dan rada i payroll; M4 ne mijenja obračun.
-- Nove tabele/kolone ili attachment entity proširenje zahtijevaju migraciju, preflight, privilege matrix i tenant test. Ne popravljati statički nalaz ad hoc izvan odobrenog M4 opsega.
+- PPE templates: iskoristiti postojeći template API/service; prvo vlasnik odobrava postavke UI i interaction pattern. Izdavanje seta je atomarno, stavke ostaju pojedinačno povratne, a `sizeRequired` validira se za svaku item stavku.
+- Schema ugovor treba biti XOR: single item ili template ID; ne zahtijevati `itemName` kad template već određuje nazive. DB trigger/schema validiraju sva polja koja štite integritet, ne samo `name`.
+- M4 driving categories su trajni worker atributi. M4/M5 dogovaraju usage API signal `CATEGORY` za `drive_vehicle`; warning-only tok je odvojen od M2 expired licence obligation blockera.
 
-## 4. Acceptance skica
+## 8. Existing UI routes
 
-1. Scope matrix za worker list/detail/rates/history/leave/issuances po role, session scope, projektu i drugoj firmi; bez sensitive leak-a i bez cross-tenant IDOR-a.
-2. Sparse PATCH, explicit-null, required-field merge, invalid merged value, concurrent update i audit/history atomicity.
-3. Svaka promjena iz §1.7.27 kroz pojedinačni, bulk, rate, active/offboard tok; old/new, reason, actor i audit dosljedni.
-4. Bulk N radnika s jednim neaktivnim/nepostojećim targetom, nevažećim supervisorom i rate overlapom: 0 upisa; dupli zahtjev ne duplira historiju.
-5. Offboard s nerazduženom opremom, opravdanim otpisom, assignment s workday-om, membership u više firmi, `keepUserAccount` granama, sessions i rollbackom.
-6. Retencija osjetljivog worker obligation priloga: `ended_at`/deactivation fallback, 24 mjeseca, objekt fail/retry, audit bez sadržaja i potvrđeni DB row/tombstone ugovor.
-7. Foto upload validira format/veličinu/tenant/pravo; proizvoljan key kroz profile PATCH odbijen; zamjena/čitanje/retencija.
-8. Odgovorni za worker obligation: explicit > supervisor user; bez user/membership/resolved supervisor daje odobren fallback; direct, missing, import, replace.
-9. Worker import supervisor postojeći/isti fajl/ambiguous/unmatched; preview bez upisa i safe-key duplikat.
-10. OZO template management/issuance, više stavki/veličina, atomicity, return pojedinačno, neispravan template/DB payload.
-11. `CATEGORY` driver mismatch = warning-only; match = bez warninga; odvojeno provjeriti expired M2 licence blocker na haul.
-12. DB migration/preflight/tenant/grant/RLS testovi; tek nakon odobrenja pokretati server/UI testove, typecheck, lint i build. CI, deploy i vlasnički pregled uživo su zasebni dokazi.
+| Uloga/tok | Postojeća površina | M4 dizajn granica |
+|---|---|---|
+| Uredska lista | `/ured/radnici` | Ograničeni roster, filteri i bulk actions; server scope ostaje autoritativan. |
+| Profil | `/ured/radnici/[id]` | Osnovni podaci; sensitive/rates tabovi samo s capability; history čitljiva i auditovana. |
+| OZO | kartica radnika + postojeći `/api/ppe-templates` | Issuance/povrat po stavkama; novi settings screen traži `UI-ODOBRENJE`. |
+| Offboard | postojeći offboard dijalog | Checklist i reason; nema delete-a radnika; error je typed i rollback je potpun. |
+| Photo | nepostojeći propisani upload route | Koristiti postojeći attachment UI/service, bez novog vizuelnog obrasca bez odobrenja. |
 
-Ovaj dizajn je prijedlog. Ne odobrava migraciju, UI promjenu, business-code izmjenu ni mobile rad. Implementacija počinje isključivo nakon vlasnikove fraze **`KREĆEMO U KODIRANJE: 4`**.
+Mobile UI screen in spec is out-of-scope; no mobile design or compatibility claim.
+
+## 9. Preostala vlasnička/tehnička pitanja
+
+1. M4 list/detail visibility × role/session scope i active vs historical assignment.
+2. Bulk all-or-nothing semantics vs current existing test; if product intent differs, spec change must be approved.
+3. Assignment close/end date with existing workday and DB guard.
+4. Membership/session handling, `keepUserAccount`, reactivation, separate active toggle.
+5. Retention fallback and physical delete vs tombstone; attachment ACL path.
+6. Supervisor responsible fallback and same-file import resolution.
+7. PPE template settings UI, per-item size semantics, DB guard and DELETE/grant intent.
+8. M4→M5 `CATEGORY` signal and M2 licence expiry separation.
+
+Ovaj dizajn je prijedlog, ne odobrenje koda/migracije/UI/mobile/deploy-a. Nakon odluka slijedi `03-PLAN.md` gate, pa tek onda `KREĆEMO U KODIRANJE: 4`.
