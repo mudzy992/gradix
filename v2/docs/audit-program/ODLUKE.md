@@ -6,19 +6,19 @@ D-003 | 2026-11-27 | M01 | Težine: S1 F1-01/F1-02/F1-03b/F1-04c; S2 F1-03a/F1-0
 D-004 | 2026-11-27 | M01 | TOTP je obavezan za OWNER/ADMIN/ACCOUNTANT; passkey nije njegova zamjena.
 D-005 | 2026-11-27 | M01 | TOTP je obavezan za sve platform operatore; platform sesija nastaje tek nakon valjane TOTP provjere.
 D-006 | 2026-11-27 | M01 | Platform runtime koristi odvojen least-privilege principal bez SUPERUSER, BYPASSRLS, vlasništva ili CREATE; eksplicitni RLS/grants i poseban preflight. `DATABASE_ADMIN_URL` ostaje za migracije/seed, ne Node runtime.
-D-007 | 2026-11-27 | M01 | Custom GUC + RLS štite od grešaka/nepažljivih upita, ne od kompromitovanog web procesa ili ukradenih runtime kredencijala; vlasnik prihvata tu granicu.
+D-007 | 2026-11-27 | M01 | Custom GUC + RLS štite od grešaka/nepažljivih upita, ne od kompromitovanog web procesa ili ukradenih runtime kredencijala; vlasnik prihvata tu granicu. (provjeriti)
 D-008 | 2026-11-27 | M01 | Modul 1 emituje invite/reset događaje; Modul 12 vodi zajednički outbox, dostavu, status i administrativni retry UI. Ne praviti paralelni outbox u M1.
 D-009 | 2026-11-27 | M01 | Support pristup mora biti stvaran, vremenski ograničen i najmanje privilegovan; firma vidi operatora, razlog i rok u auditu i banneru.
-D-010 | 2026-11-27 | M01 | Platform bootstrap je out-of-band, kontrolisani provisioning: operator/purpose-bound opaque 32B token, 15 min, hash-only i single-use; re-issue opoziva prethodni token.
-D-011 | 2026-11-27 | M01 | Browser pre-auth je DB challenge: operator/`LOGIN_TOTP`-bound opaque 32B hash, single-use, 5 min; Secure HttpOnly SameSite=Strict cookie za `/api/platform/`, ne JSON.
-D-012 | 2026-11-27 | M01 | Platform limiter: 5 neuspjeha/operator/purpose/60 s; 10 faktora u rolling 15 min pokreće fiksni 15-min lock. IP se hashira bez IP bucketa; uspjeh ne briše greške; blokirani pokušaji ne provjeravaju, broje ni produžuju lock.
-D-013 | 2026-11-27 | M01 | Platform ima odvojen failure-ledger i per-operator `locked_until`; samo fiksni SECURITY DEFINER wrapperi/zatvoren purpose set dobiju EXECUTE, bez generičkog `login_attempt_*`, direktnog DML ili env override pragova.
-D-014 | 2026-11-27 | M01 | Recovery set: 10 jednokratnih kodova formata 5-5, prikazanih jednom; čuvaju se samo hashovi.
-D-015 | 2026-11-27 | M01 | Reset traži lozinku i jednokratni recovery kod; drugi aktivni MFA operator odobrava uz razlog i svježu vlastitu lozinku+TOTP. Opozvati stare sesije/kodove; novi TOTP prije sesije. Posljednji operator koristi dvoosobni offline break-glass, ne web.
-D-016 | 2026-11-27 | M01 | Platform reset-request token je operator-bound opaque 32B/hash-only, 15 min, u HttpOnly SameSite=Strict Secure cookieju.
-D-017 | 2026-11-27 | M01 | Platform koristi TOTP profil §1.5 (RFC 6238, 6 cifara, 30 s, ±1 korak); tajna je AES-256-GCM šifrirana ključem iz `AUTH_SECRET`, a rotacija ključa traži ponovno uparivanje.
-D-018 | 2026-11-27 | M01 | MFA audit je append-only `platform_audit_events`, ACCESS/5 g., bez tajni/tokena/OTP/emaila; onboarding/suspend/support ostaje tenant audit; offline break-glass ima dvoosobni zapis i sažetak po obnovi.
-D-019 | 2026-11-27 | M01 | Retencija: STANDARD 2 g., ACCESS 5 g., FINANCIAL 10 g.; agregatni purge trag bilježi klasu/broj/raspon bez obrisanog sadržaja. Vlasnik je potvrdio pravnu/računovodstvenu saglasnost.
+D-010 | 2026-11-27 | M01 | Platform bootstrap je out-of-band, kontrolisani provisioning: operator/purpose-bound opaque 32B token, 15 min, hash-only i single-use; re-issue opoziva prethodni token. (provjeriti)
+D-011 | 2026-11-27 | M01 | Browser pre-auth je DB challenge: operator/`LOGIN_TOTP`-bound opaque 32B hash, single-use, 5 min; Secure HttpOnly SameSite=Strict cookie za `/api/platform/`, ne JSON. (provjeriti)
+D-012 | 2026-11-27 | M01 | Platform limiter: 5 neuspjeha/operator/purpose/60 s; 10 faktora u rolling 15 min pokreće fiksni 15-min lock. IP se hashira bez IP bucketa; uspjeh ne briše greške; blokirani pokušaji ne provjeravaju, broje ni produžuju lock. (provjeriti)
+D-013 | 2026-11-27 | M01 | Platform ima odvojen failure-ledger i per-operator `locked_until`; samo fiksni SECURITY DEFINER wrapperi/zatvoren purpose set dobiju EXECUTE, bez generičkog `login_attempt_*`, direktnog DML ili env override pragova. (provjeriti)
+D-014 | 2026-11-27 | M01 | Recovery set: 10 jednokratnih kodova formata 5-5, prikazanih jednom; čuvaju se samo hashovi. (provjeriti)
+D-015 | 2026-11-27 | M01 | Reset traži lozinku i jednokratni recovery kod; drugi aktivni MFA operator odobrava uz razlog i svježu vlastitu lozinku+TOTP. Opozvati stare sesije/kodove; novi TOTP prije sesije. Posljednji operator koristi dvoosobni offline break-glass, ne web. (provjeriti)
+D-016 | 2026-11-27 | M01 | Platform reset-request token je operator-bound opaque 32B/hash-only, 15 min, u HttpOnly SameSite=Strict Secure cookieju. (provjeriti)
+D-017 | 2026-11-27 | M01 | Platform koristi TOTP profil §1.5 (RFC 6238, 6 cifara, 30 s, ±1 korak); tajna je AES-256-GCM šifrirana ključem iz `AUTH_SECRET`, a rotacija ključa traži ponovno uparivanje. (provjeriti)
+D-018 | 2026-11-27 | M01 | MFA audit je append-only `platform_audit_events`, ACCESS/5 g., bez tajni/tokena/OTP/emaila; onboarding/suspend/support ostaje tenant audit; offline break-glass ima dvoosobni zapis i sažetak po obnovi. (provjeriti)
+D-019 | 2026-11-27 | M01 | Retencija: STANDARD 2 g., ACCESS 5 g., FINANCIAL 10 g.; agregatni purge trag bilježi klasu/broj/raspon bez obrisanog sadržaja. Vlasnik je potvrdio pravnu/računovodstvenu saglasnost. (provjeriti)
 D-020 | 2026-11-27 | M01 | Lokalizacija ostaje u obimu speca 01: firma currency/timezone/locale; korisnik locale/timezone uz firmne defaulte.
 D-021 | 2026-11-27 | M01 | Višefirmski login ostaje izvan MVP UI-ja.
 D-022 | 2026-11-27 | M01 | Tenant lockout razlika u specu §1.4.19 ocijenjena je S2; tretira se odvojeno od platform 10/15 politike.

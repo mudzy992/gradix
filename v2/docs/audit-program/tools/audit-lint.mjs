@@ -113,6 +113,7 @@ if (mode === 'staged') {
 } else files = walk(join(ROOT, AP));
 
 files.forEach(checkFile);
+if (!files.length && mode === 'all') { console.error('audit-lint: 0 fajlova, pokreni iz korijena repoa'); process.exit(1); }
 if (errs.length) {
   console.error(`audit-lint: ${errs.length} grešaka (${mode}, ${files.length} fajlova)\n` + errs.map((e) => ' - ' + e).join('\n'));
   process.exit(1);

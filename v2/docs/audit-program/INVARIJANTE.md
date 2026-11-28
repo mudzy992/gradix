@@ -17,3 +17,6 @@ Ovo je lista poslovnih i tehničkih invarijanti Gradixa. Audit ih koristi kao pr
 13. **Worker.** Tenant se postavlja po poslu (`app.company_id`); posao je idempotentan.
 14. **Storno.** Novčani i satni zapisi se ne brišu nego storniraju; append-only tabele se ne mijenjaju.
 15. **Zabrana samoodobravanja.** Ko unese, ne odobrava vlastiti unos tamo gdje specifikacija traži drugu osobu.
+16. **Email bez SMTP-a.** Email bez SMTP-a je `BLOCKED_NO_PROVIDER`; poruka ostaje u inboxu.
+17. **API ugovor.** Nova ruta i njen ulaz u `ROUTES` idu u istom commitu; `openapi.json` je regenerisan.
+18. **Tajne.** Nova varijabla ide u `.env.example`, nikad u repo.
