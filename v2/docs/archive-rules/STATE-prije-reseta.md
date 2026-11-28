@@ -1,0 +1,22 @@
+# STATE — Program audita Gradix
+
+- Datum snimka: 2026-11-27.
+- Aktivna faza: 1 — statički auditi; M1 trijaža djelimična, M2 spreman za vlasnički pregled, M3/M4 nisu vlasnički zatvoreni.
+- Modul u radu: 04 — Radnici; statička trijaža i četiri programska dokumenta pripremljeni za vlasnički pregled; kandidati/težine nisu konačni.
+- Grana: `arena/7b5ea9bf-gradix` (active), bazna grana `v2-bootstrap`.
+- Pregledani kodni baseline: `e7a37910a9c0a651d3d77a059592d755330b399c`; HEAD prije M4 dokumenata: `c0f04ea02283d1e3e901864dde29a4c3ff3fe515`.
+- G0: artefakti postoje; G0 commit/push `045e0e03bbfb8af0a9390c864453cb1b427fcfae`; nezavisna potvrda G0 pitanja ostaje otvorena.
+- M1: vlasničke politike tenant/platform TOTP, ACL smjera, lockout/reset/recovery, purge i lokalizacije su evidentirane; S1 F1-01/02/03b/04c i S2 §1.4.19 ostaju otvoreni. Tehnički dizajn/schema/API, lockout/wrapper SQL, audit read, tačni grants/RLS/preflight i support data-plane čekaju odluke; kod nije odobren.
+- M2: četiri artefakta u `02-obaveze-s-rokom/` validirana i spremna za vlasnički pregled; nije vlasnički zatvoren.
+- M3 opseg: statički web/API, shared packages, worker, migracije, dozvole, UI/exporti, praznici, RLS/grants i testni ankeri; mobilna aplikacija izvan scopea. Zaključana spec 03 i poslovni kod nisu mijenjani.
+- M3: vlasničke ciljne politike za M3-01/02/04/05/06/07/09/11/12/13/14/15 evidentirane; ne potvrđuju runtime ni težine. Detalji u `03-radno-vrijeme-sync/01-AUDIT.md` i `02-DIZAJN.md`.
+- M3 preostalo: role∩session∩R3 i self/race/status gateovi; M3-06 digest/append-only history/shared lock; M3-11 tenant-safe purge ACL i inactive-company enumeration; M3-13 correction schema/reconciliation/holiday; M3-14/15 implementation evidence. Vidi `03-radno-vrijeme-sync/03-PLAN.md`.
+- M3 artefakti validirani 2026-11-27; nisu pokrenuti testovi, typecheck, lint, build, DB/preflight, deploy ni pilot. Nema dokaza primjene migracija ili runtime ponašanja.
+- M4 opseg: statički web/API/UI, worker/equipment/import/obligation servisi, domenske provjere, grants/RLS/migracije i testni ankeri; mobile nije pregledan. Spec 02/04 i poslovni kod nisu mijenjani.
+- M4 dokumenti: `04-radnici/{01-AUDIT,02-DIZAJN,03-PLAN,04-MATRICA}.md`; svi privremeni nalazi M4-01–M4-12, bez potvrđene runtime greške ili vlasničkog zatvaranja.
+- M4 kandidati obuhvataju worker list scope i sparse PATCH; nepotpunu worker_history i bulk all-or-nothing; offboarding naspram assignment-workday guard/membership; sensitive attachment retenciju/foto ownership; supervisor-responsible/import; PPE template/size workflow; driver-category warning. Dokazi i acceptance u `04-radnici/01-AUDIT.md`.
+- M4 vlasničke odluke otvorene: PM/šef worker scope i historical assignment; offboarding, membership/keepUserAccount i `setWorkerActive`; deactivate retention clock i attachment tombstone vs DELETE; supervisor bez naloga/import fallback; PPE UI/veličine/DB guard; M4↔M2/M5 interfejsi.
+- M4 dokumenti validirani 2026-11-27: UTF-8/LF, whitespace/conflict-markeri, lokalne veze i 55 kodnih line/range citata; STATE 22/40 linija; `git diff --check` prolazi. `v2/apps`/`v2/packages` bez izmjena.
+- Testovi, typecheck, lint, build, DB probe/preflight, deploy i pilot nisu pokrenuti; testni fajlovi su samo ankeri.
+- M4 artefakti commit/push: `db9926b` na `arena/7b5ea9bf-gradix`; sljedeće čeka vlasnička trijaža. Nema koda do **`KREĆEMO U KODIRANJE: 4`**.
+- G1 tek nakon svih 12 modula i `00-UKRSTENO.md`, uz zasebno vlasničko odobrenje.
