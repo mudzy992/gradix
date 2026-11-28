@@ -1,6 +1,6 @@
 # Modul 2 — Obaveze s rokom: plan zatvaranja
 
-**Osnova:** [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [PRAVILA.md](../PRAVILA.md).
+**Osnova:** [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [RULES.md](../RULES.md).
 **Status:** plan za vlasničku trijažu; nema odobrenja implementacije. Kodna kapija: **`KREĆEMO U KODIRANJE: 2`**.
 
 ## 1. Kapija i prioritet
@@ -65,3 +65,12 @@ Predloženi redoslijed nakon odobrenja: **A. iznimke + enforcement + tender_subm
 - **Operativno:** tek nakon DB/CI dokaza provjeriti deployment, storage purge retry, presigned link audit i stvarni reminder schedule na odobrenom okruženju. CI ne dokazuje deploy ni pregled vlasnika uživo.
 
 Ovdje navedene komande i ankere nisu pokrenuti u audit prolazu. Nakon popravki ažurirati `04-MATRICA.md`, quality registry samo stvarnim rezultatima i predati M2 na vlasnički pregled; ne napisati „završen“ prije pregleda.
+
+## ODLOŽENO — kandidati iz statičkog M2 pregleda
+
+- 02-F001–F006: iznimke/enforcement, review i attachments, ACCESS/retencija, prava priloga i atomarnost; nema potvrde runtime uticaja.
+- 02-F007: missing permission/UI/projekti; vlasnik prvo potvrđuje semantiku „aktivne“ obaveze i više istovremenih projekata.
+- 02-F008–F009: reminder-resolution/delivery i type PATCH/F2 flagovi; uskladiti s M12 i zaključanim ugovorom.
+- 02-F010: firmni header, PDF kroz UI i kalendar; vizuelni rad čeka zasebno UI-odobrenje.
+- Otvoreno vlasniku: status i važenje migriranog override-a; `valid_to = NULL`; šta znači „riješeno“; fizički DELETE naspram DB ACL/append-only traga.
+- Nijedan kandidat nije vlasnički prihvaćen; specifikacija 02 ostaje neizmijenjena.
