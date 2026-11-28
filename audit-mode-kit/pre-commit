@@ -1,0 +1,3 @@
+#!/bin/sh
+# Instalacija (jednom po kloni): git config core.hooksPath .githooks
+exec node v2/docs/audit-program/tools/audit-lint.mjs --staged
