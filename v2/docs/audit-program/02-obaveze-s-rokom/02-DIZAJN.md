@@ -1,6 +1,6 @@
 # Modul 2 — Obaveze s rokom: ciljni dizajn
 
-**Snimak:** 2026-11-27 · **Osnova:** [01-AUDIT.md](01-AUDIT.md), [specifikacija 02](../../specs/02-obaveze-s-rokom.md), [PRAVILA.md](../PRAVILA.md).
+**Snimak:** 2026-11-27 · **Osnova:** [01-AUDIT.md](01-AUDIT.md), [specifikacija 02](../../specs/02-obaveze-s-rokom.md), [RULES.md](../RULES.md).
 **Status:** prijedlog za trijažu i vlasnički pregled; ništa nije odobreno za kodiranje.
 
 ## 1. Cilj i granice
