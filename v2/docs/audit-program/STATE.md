@@ -10,22 +10,25 @@
 - M2: 25 COVERED ankera provjerenih; 5 seeded-random citata spot-check; nijedan test pokrenut.
 - R6 M1 dodatak `f940730`; docs `b1d1dd8`, `86053ba`, `890cbca`, `fa18fb4`; veze `c650e69`.
 - M1: 18 COVERED ankera provjerenih; 5 seeded-random citata spot-check; nijedan test pokrenut.
-- R6 M3 dodatak `2292707`; audit `018788d`; dizajn `068e00b`; plan `ca2b8ea`; matrica `71726f5`.
-- M3 veze osvježene: `0f9a11c`; 12 COVERED putanja/naslova provjerenih, seed 20261127 uzorak od 5.
-- M2/M1/M3 audit je statički; bez testova, builda, DB/RLS runtime, deploy-a ili pilota.
+- R6 M3: dodatak `2292707`, audit `018788d`, dizajn `068e00b`, plan `ca2b8ea`, matrica `71726f5`.
+- M3 veze `0f9a11c`; 12 COVERED path/title ankera provjerenih; seed 20261127 uzorak od 5.
+- R6 M4: dodatak `8c765d2`, audit `d983d6c`, dizajn `5f25f80`, plan `f70f3ba`, matrica `ca66dc3`.
+- M4 veze `347b4db`; 16 COVERED path/title ankera provjerenih; seed 20261127 uzorak od 5.
+- M1/M2/M3/M4 audit je statički; bez testova, builda, DB/RLS runtime, deploy-a ili pilota.
 
 ## U radu
-- R6 M4 je sljedeći po ovlaštenom redoslijedu.
-- `R4-audit-lint-all.txt` ostaje do završnog R6 `--all` lint koraka.
+- R6 dokumenti M2 → M1 → M3 → M4 su završeni i pushani.
+- Završni R6 lint/log cleanup i izvještaj su na čekanju.
 
 ## Sljedeće
-- Auditirati M4; ažurirati četiri dokumenta i veze gdje je potrebno.
-- Commit/push svakog dokumenta zasebno uz staged lint i diff-check.
-- Na kraju ukloniti R4 lint log, pokrenuti `--all` iz repo root-a i prijaviti broj zelenih fajlova.
+- Ukloniti `R4-audit-lint-all.txt` tek sada, na kraju R6.
+- Iz repo root-a pokrenuti `node v2/docs/audit-program/tools/audit-lint.mjs --all`.
+- Prijaviti stvarni broj zelenih fajlova u najviše 25 linija i stati.
 
 ## Pitanja za vlasnika
 - G0: `pilot-ready` ref/deploy i C.1 odobrenje ostaju nerazjašnjeni.
 - M1 odluke su u `ODLUKE.md`; nema novog runtime dokaza.
 - M2: aktivna/missing semantika, više projekata, approval/valid_to i notification resolution ostaju otvoreni.
-- M3: privremeni nalazi M03-F001–F015; otvoren je tehnički dizajn za snapshot, shared lock, corrections i receipt ACL.
+- M3: privremeni nalazi M03-F001–F015; snapshot, shared lock, correction i receipt ACL tehnički dizajn otvoren.
 - M3: inventory dodjeljuje payroll M7, dok D-039 naziva paid-break obračun M6; owner alignment ostaje otvoren.
+- M4: nalazi M04-F001–F012 čekaju vlasničku trijažu; posebno bulk, offboarding, retencija, supervisor i PPE.
