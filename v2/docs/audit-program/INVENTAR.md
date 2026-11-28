@@ -49,9 +49,19 @@ Putanje `/**` označavaju route groups sa dinamičkim listovima. `Server` nazivi
 - **API:** `/api/equipment/**`, `/api/equipment-categories`, `/api/machines/**` (dio maintenance ruta je modul 9), `/api/machine-work-logs/**`, `/api/machine-faults/**`, `/api/machine-daily-checks/**`, `/api/fuel-entries/**`, `/api/fuel-prices`, `/api/fuel-tanks/**`, `/api/hauls/**`, `/api/route-segments`, `/api/machine-cost-rates`, `/api/calendar/availability`; mašinski import je u `/api/imports/**`.
 - **Server:** `equipment-service.ts`, `equipment-scope.ts`, `machine-availability-service.ts`, `machine-cost-component-service.ts`, `machine-cost-rate-service.ts`, `machine-utilization-service.ts`, `machine-reliability-service.ts`, `machine-work-log-*`, `machine-fault-*`, `fuel-entry-*`, `fuel-price-service.ts`, `haul-*`, `route-segment-service.ts`, `daily-check-*`, `check-template-service.ts`, `r4-sync-*`.
 - **Domena:** `machine-cost.ts`, `machine-cost-components.ts`, `assignments.ts`, `can-use-entity.ts`, `r5-*sync.ts`.
-- **Tabele:** `machines`, `equipment_categories`, `machine_cost_components`, `machine_cost_rates`, `machine_cost_rate_snapshots`, `machine_meter_readings`, `machine_work_logs`, `machine_work_log_revisions`, `fuel_entries`, `fuel_entry_revisions`, `fuel_prices`, `fuel_tanks`, `route_segments`, `hauls`, `haul_revisions`, `machine_daily_checks`, `machine_daily_check_revisions`, `machine_faults`, `machine_fault_revisions`, `usage_overrides`; `approval_requests`, `attachments` and cost ledger are shared/owned elsewhere.
+- **Tabele:** `machines`, `equipment_categories`, `machine_cost_components`, `machine_cost_rates`,
+  `machine_cost_rate_snapshots`, `machine_meter_readings`, `machine_work_logs`,
+  `machine_work_log_revisions`, `fuel_entries`, `fuel_entry_revisions`, `fuel_prices`, `fuel_tanks`,
+  `route_segments`, `hauls`, `haul_revisions`, `machine_daily_checks`,
+  `machine_daily_check_revisions`, `machine_faults`, `machine_fault_revisions`, `usage_overrides`;
+  `approval_requests`, `attachments` and cost ledger are shared/owned elsewhere.
 - **Worker:** attachment purge is shared. `reminders.scan` includes maintenance plans (module 9), not a separately identified machinery job.
-- **Testni ankeri:** server `equipment.integration.test.ts`, `equipment-isolation.integration.test.ts`, `equipment-scope.integration.test.ts`, `phase4.integration.test.ts`, `machine-fault.integration.test.ts`, `machine-work-log.integration.test.ts`, `fuel-entry.integration.test.ts`, `fuel-price.integration.test.ts`, `haul.integration.test.ts`, `daily-check.integration.test.ts`; DB `r5-daily-checks.integration.test.ts`, `r5-faults.integration.test.ts`, `r5-fuel-entries.integration.test.ts`, `r5-hauls.integration.test.ts`, `r5-machine-work-log.integration.test.ts`; UI `equipment-client.test.tsx`, `faults-dashboard.test.tsx`.
+- **Testni ankeri:** server `equipment.integration.test.ts`, `equipment-isolation.integration.test.ts`,
+  `equipment-scope.integration.test.ts`, `phase4.integration.test.ts`, `machine-fault.integration.test.ts`,
+  `machine-work-log.integration.test.ts`, `fuel-entry.integration.test.ts`, `fuel-price.integration.test.ts`,
+  `haul.integration.test.ts`, `daily-check.integration.test.ts`; DB `r5-daily-checks.integration.test.ts`,
+  `r5-faults.integration.test.ts`, `r5-fuel-entries.integration.test.ts`, `r5-hauls.integration.test.ts`,
+  `r5-machine-work-log.integration.test.ts`; UI `equipment-client.test.tsx`, `faults-dashboard.test.tsx`.
 
 ### 06 — Projekti, budžet i troškovi (spec 06)
 - **Web:** `/ured/projekti`, `/ured/projekti/[id]`, `/ured/zadaci`, `/ured/postavke/kategorije-troska`, `/ured/uvoz`.
@@ -104,9 +114,21 @@ Putanje `/**` označavaju route groups sa dinamičkim listovima. `Server` nazivi
 - **API:** `/api/warehouses/**`, `/api/stock-items/**`, `/api/stock/**`, `/api/stock-movements`, `/api/stock-transfers`, `/api/stock-counts/**`, `/api/purchase-requests/**`, `/api/purchase-orders/**`, `/api/goods-receipts`, `/api/purchase-invoices/**`, `/api/material-issues`, `/api/partners/**`, `/api/subcontractor-contracts/**`, `/api/subcontractor-statements/**`, `/api/costs/manual/**`.
 - **Server:** `warehouse-service.ts`, `stock-service.ts`, `stock-count-service.ts`, `goods-receipt-service.ts`, `purchase-request-service.ts`, `purchase-order-service.ts`, `purchase-invoice-service.ts`, `purchase-reclassification.ts`, `purchase-response.ts`, `material-issue-service.ts`, `partner-service.ts`, `partner-role-service.ts`, `subcontract-contract-service.ts`, `subcontract-statement-service.ts`, `manual-cost-approval-service.ts`.
 - **Domena:** `warehouse-purchase.ts`.
-- **Tabele:** `partners`, `partner_roles`, `warehouses`, `stock_items`, `stock_movements`, `stock_item_levels`, `stock_counts`, `stock_count_items`, `purchase_requests`, `purchase_request_items`, `purchase_orders`, `purchase_order_items`, `goods_receipts`, `goods_receipt_items`, `purchase_invoices`, `purchase_invoice_items`, `material_issues`, `material_issue_items`, `material_issue_allocations`, `subcontractor_contracts`, `subcontractor_contract_amendments`, `subcontractor_statements`, `subcontractor_statement_items`, `manual_cost_requests`; `cost_entries` pripada centralnom ledgeru modula 6.
+- **Tabele:** `partners`, `partner_roles`, `warehouses`, `stock_items`, `stock_movements`,
+  `stock_item_levels`, `stock_counts`, `stock_count_items`, `purchase_requests`,
+  `purchase_request_items`, `purchase_orders`, `purchase_order_items`, `goods_receipts`,
+  `goods_receipt_items`, `purchase_invoices`, `purchase_invoice_items`, `material_issues`,
+  `material_issue_items`, `material_issue_allocations`, `subcontractor_contracts`,
+  `subcontractor_contract_amendments`, `subcontractor_statements`,
+  `subcontractor_statement_items`, `manual_cost_requests`; `cost_entries` pripada centralnom ledgeru modula 6.
 - **Worker:** nije utvrđen poseban F10 posao; prilozi/notifikacije/reporting su zajednički.
-- **Testni ankeri:** server `f10-partner-roles.integration.test.ts`, `f10-purchase-request.integration.test.ts`, `f10-subcontract-manual.integration.test.ts`, `f10-warehouse.integration.test.ts`; DB `f10-partner-roles.integration.test.ts`, `f10-purchase-material.integration.test.ts`, `f10-subcontract-manual-migration.integration.test.ts`, `f10-warehouse-migration.integration.test.ts`; domain `warehouse-purchase.test.ts`; UI `warehouse-client.test.tsx`, `purchase-client.test.tsx`, `purchase-forms.test.tsx`, `subcontract-client.test.tsx`.
+- **Testni ankeri:** server `f10-partner-roles.integration.test.ts`,
+  `f10-purchase-request.integration.test.ts`, `f10-subcontract-manual.integration.test.ts`,
+  `f10-warehouse.integration.test.ts`; DB `f10-partner-roles.integration.test.ts`,
+  `f10-purchase-material.integration.test.ts`, `f10-subcontract-manual-migration.integration.test.ts`,
+  `f10-warehouse-migration.integration.test.ts`; domain `warehouse-purchase.test.ts`;
+  UI `warehouse-client.test.tsx`, `purchase-client.test.tsx`, `purchase-forms.test.tsx`,
+  `subcontract-client.test.tsx`.
 
 ### 12 — Pregled, izvještaji, obavještenja i pretraga (spec 12)
 - **Web:** `/pregled`, `/ured/akcije`, `/ured/izvjestaji`, `/ured/obavjestenja`.
@@ -114,8 +136,21 @@ Putanje `/**` označavaju route groups sa dinamičkim listovima. `Server` nazivi
 - **Server:** `pregled-service.ts`, `dashboard-*`, `data-health*`, `global-search.ts`, `report-*`, `report-job-*`, `notification-service.ts`, `notification-hrefs.ts`, `queue-health.ts`, `worker-overview.ts`.
 - **Domena:** `report-definitions.ts`; zajedničke brojke i scope dolaze iz modula koji posjeduju podatke.
 - **Tabele:** `notifications`, `notification_preferences`, `notification_deliveries`, `notification_templates`, `report_jobs`, `daily_rollups`, `user_devices`; generički prilog je `attachments`.
-- **Worker registrovan u `apps/worker/src/main.ts`:** `ping.health`, `notifications.deliver`, `reminders.scan`, `attachments.purge`, `sync.purge`, `budget.thresholds`, `rollup.nightly`, `reports.scheduled`, `report_jobs`. Rasporedi u `main.ts`: ping prema konfigurisanom intervalu; reminders i budget svakih 15 min (reminders šalje samo u 06 h lokalnog vremena firme); attachments svakog dana 03:00 UTC; sync purge 03:30 UTC; rollup 02:00 UTC; scheduled reports svaki sat; `report_jobs` svake minute. `notifications.deliver` se šalje kao posao po firmi, nije cron raspored. Registracija/raspored u stablu ne dokazuju produkcijsku konfiguraciju ni stvarnu isporuku emaila.
-- **Testni ankeri:** server `pregled-service.integration.test.ts`, `pregled-perf.integration.test.ts`, `data-health.integration.test.ts`, `notification.integration.test.ts`, `report-job-execution.integration.test.ts`, `report-job-flow.integration.test.ts`, `report-job-read.integration.test.ts`, `report-job-permissions.test.ts`, `report-render.test.ts`; DB `report-tenant-transaction.integration.test.ts`; worker `company-ids.integration.test.ts`, `reports-scheduled.test.ts`, `report-job-dispatch.integration.test.ts`; UI `pregled-board`, `role-dashboard`, `action-list-view`, `reports-client` testovi.
+- **Worker registrovan u `apps/worker/src/main.ts`:** `ping.health`, `notifications.deliver`,
+  `reminders.scan`, `attachments.purge`, `sync.purge`, `budget.thresholds`, `rollup.nightly`,
+  `reports.scheduled`, `report_jobs`.
+  Rasporedi u `main.ts`: ping prema konfigurisanom intervalu; reminders i budget svakih 15 min
+  (reminders šalje samo u 06 h lokalnog vremena firme); attachments svakog dana 03:00 UTC;
+  sync purge 03:30 UTC; rollup 02:00 UTC; scheduled reports svaki sat; `report_jobs` svake minute.
+  `notifications.deliver` se šalje kao posao po firmi, nije cron raspored. Registracija/raspored
+  u stablu ne dokazuju produkcijsku konfiguraciju ni stvarnu isporuku emaila.
+- **Testni ankeri:** server `pregled-service.integration.test.ts`, `pregled-perf.integration.test.ts`,
+  `data-health.integration.test.ts`, `notification.integration.test.ts`,
+  `report-job-execution.integration.test.ts`, `report-job-flow.integration.test.ts`,
+  `report-job-read.integration.test.ts`, `report-job-permissions.test.ts`, `report-render.test.ts`;
+  DB `report-tenant-transaction.integration.test.ts`; worker `company-ids.integration.test.ts`,
+  `reports-scheduled.test.ts`, `report-job-dispatch.integration.test.ts`; UI `pregled-board`,
+  `role-dashboard`, `action-list-view`, `reports-client` testovi.
 
 ## 2. Zajedničke putanje i dodjela vlasništva
 
@@ -135,9 +170,22 @@ Putanje `/**` označavaju route groups sa dinamičkim listovima. `Server` nazivi
 
 ## 3. Nalazi dokumentacija–kod i ograničenja snimka
 
-1. **F10 / `STATUS.md` / `pilot-ready`:** vlasnikov radni nalog kaže da je F10 isporučena na `pilot-ready`, ali `v2/docs/STATUS.md` (§ „Faza 10 — početak“) kaže „nije isporučena“. U aktivnom kodnom stablu postoje migracije `20261127100000_f10_partner_roles` do `20261127130000_f10_subcontract_manual`, web `/ured/skladiste`, `/ured/nabavka`, `/ured/partneri`, `/ured/podizvodjaci`, F10 servisi i `f10-*` integracijski testovi. To dokazuje prisutnost koda/testnih fajlova, ne prolaz, primjenu migracija, pilot deploy niti vlasnikov pregled uživo. `git ls-remote --heads origin pilot-ready` nije vratio ref, a `gh api repos/mudzy992/gradix/branches/pilot-ready` vratio je 404; posebna referenca zato nije mogla biti potvrđena. Inventar je vezan za aktivni branch/snimak naveden iznad.
+1. **F10 / `STATUS.md` / `pilot-ready`:** vlasnikov radni nalog kaže da je F10 isporučena na
+   `pilot-ready`, ali `v2/docs/STATUS.md` (§ „Faza 10 — početak“) kaže „nije isporučena“.
+   U aktivnom stablu postoje migracije `20261127100000_f10_partner_roles`–
+   `20261127130000_f10_subcontract_manual`, web `/ured/skladiste`, `/ured/nabavka`,
+   `/ured/partneri`, `/ured/podizvodjaci`, F10 servisi i `f10-*` integration testovi.
+   To dokazuje prisutnost fajlova, ne prolaz, migraciju, pilot deploy ili vlasnikov live review.
+   `git ls-remote --heads origin pilot-ready` nije vratio ref; `gh api repos/mudzy992/gradix/branches/pilot-ready`
+   vratio je 404. Ref nije potvrđen.
+   Inventar je vezan za aktivni branch/snimak naveden iznad.
 2. **F7 tabele:** `STATUS.md` i `IZVJESTAJ-FAZA-7.md` navode `tender_calculation_items` i `tender_price_approvals`; trenutna F7 migracija i `schema.generated.ts` ne prikazuju te tabele, a `rg` ih nalazi samo u dokumentima. Revizija ponude ima polja odobrenja u `tender_price_revisions`. Ovo je dokumentacijski nesklad za audit modula 8, ne presuda o ispravnosti toka.
-3. **Odobrenje C.1 dizajna:** `v2/docs/design/DESIGN.md` (§ C.1) kaže „prijedlog, čeka odobrenje“, dok `v2/docs/design/reference.html#c1-pregled-reference` kaže „Odobreno 2026-11-12 · implementirano“, a `/pregled` implementira taj prikaz. Potrebna je vlasnikova potvrda koji status važi. Korisnikov komentar o priloženom primjeru (sviđa mu se kartica Pregleda, njen sadržaj i koncept) bilježimo kao dizajnersku preferenciju; mobilne preglede iz tog primjera u ovom programu zanemarujemo.
+3. **Odobrenje C.1 dizajna:** `v2/docs/design/DESIGN.md` (§ C.1) kaže „prijedlog, čeka
+   odobrenje“, dok `v2/docs/design/reference.html#c1-pregled-reference` kaže „Odobreno
+   2026-11-12 · implementirano“, a `/pregled` implementira taj prikaz. Potrebna je vlasnikova
+   potvrda koji status važi. Korisnikov komentar o primjeru (sviđa mu se kartica Pregleda,
+   njen sadržaj i koncept) je dizajnerska preferencija; mobilne preglede iz primjera u ovom
+   programu zanemarujemo.
 4. **M12 podsjetnici:** spec 12 §1.3 navodi HSE mjere i tenderske garancije u `reminders.scan`. Pregled `v2/apps/worker/src/reminders-scan.ts` prikazuje obradu obaveza i maintenance planova; pretraga te datoteke nije našla HSE akcije ili `tender_checklist_items` garancije. Provjeriti u auditu modula 10/12; ne tvrditi da je worker zadatak potpun samo zato što je naziv registrovan.
 5. **Datumi migracija:** u trenutnom stablu postoje migracije `20261128100000` nadalje, uključujući `20261201...`, poslije datuma snimka 2026-11-27. Zabilježiti hronologiju i vlasnikovo objašnjenje prije primjene; ne proglašavati greškom bez provjere.
 6. **Dokumentacijska granica:** `wc -l v2/docs/STATUS.md` vraća 544 linije; postojeće pravilo u `v2/AGENTS.md` je najviše 100. Ne skraćivati STATUS u Fazi 0 mimo dogovorenih deliverablea.
@@ -147,4 +195,11 @@ Putanje `/**` označavaju route groups sa dinamičkim listovima. `Server` nazivi
 
 ## 4. Metoda i komande za reprodukciju inventara
 
-Pregledan je aktivni branch bez mijenjanja koda: `git status --short --branch`, `git log -1`, `find v2/apps/web/src/app -name page.tsx`, `find v2/apps/web/src/app/api -name route.ts`, popis `v2/apps/web/src/server`, `v2/packages/domain/src`, `v2/packages/db/migrations`, `schema.generated.ts`, worker `main.ts`/`jobs.ts`, testnih fajlova, `v2/quality/registry` i `rg` provjere navedenih simbola/neslaganja. Pri snimku: 171 web vitest/integration test fajl, 23 domain, 20 DB, 2 contracts, 5 worker test fajlova, 20 fajlova pod `apps/web/e2e` i 9 quality registry JSON fajlova (`find … | wc -l`, 2026-11-27). To su inventarne veličine, ne testni rezultati. `git status` je bio čist prije dodavanja G0 artefakata; `HEAD` je bio `e7a37910a9c0a651d3d77a059592d755330b399c`.
+Pregledan je aktivni branch bez mijenjanja koda: `git status --short --branch`, `git log -1`,
+`find v2/apps/web/src/app -name page.tsx`, `find v2/apps/web/src/app/api -name route.ts`, popis
+`v2/apps/web/src/server`, `v2/packages/domain/src`, `v2/packages/db/migrations`, `schema.generated.ts`,
+worker `main.ts`/`jobs.ts`, testnih fajlova, `v2/quality/registry` i `rg` provjere navedenih simbola.
+Pri snimku: 171 web vitest/integration fajl, 23 domain, 20 DB, 2 contracts, 5 worker fajlova,
+20 fajlova pod `apps/web/e2e` i 9 quality registry JSON fajlova (`find … | wc -l`, 2026-11-27).
+To su inventarne veličine, ne testni rezultati. `git status` je bio čist prije G0 artefakata;
+`HEAD` je bio `e7a37910a9c0a651d3d77a059592d755330b399c`.
