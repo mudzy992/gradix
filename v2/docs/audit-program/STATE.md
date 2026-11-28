@@ -16,7 +16,7 @@
 - M4 dokumenti: `04-radnici/{01-AUDIT,02-DIZAJN,03-PLAN,04-MATRICA}.md`; svi privremeni nalazi M4-01–M4-12, bez potvrđene runtime greške ili vlasničkog zatvaranja.
 - M4 kandidati obuhvataju worker list scope i sparse PATCH; nepotpunu worker_history i bulk all-or-nothing; offboarding naspram assignment-workday guard/membership; sensitive attachment retenciju/foto ownership; supervisor-responsible/import; PPE template/size workflow; driver-category warning. Dokazi i acceptance u `04-radnici/01-AUDIT.md`.
 - M4 vlasničke odluke otvorene: PM/šef worker scope i historical assignment; offboarding, membership/keepUserAccount i `setWorkerActive`; deactivate retention clock i attachment tombstone vs DELETE; supervisor bez naloga/import fallback; PPE UI/veličine/DB guard; M4↔M2/M5 interfejsi.
-- M4 dokumenti validirani 2026-11-27: UTF-8/LF, whitespace/conflict-markeri, lokalne veze i 55 kodnih line/range citata; STATE 21/40 linija; `git diff --check` prolazi. `v2/apps`/`v2/packages` bez izmjena.
+- M4 dokumenti validirani 2026-11-27: UTF-8/LF, whitespace/conflict-markeri, lokalne veze i 55 kodnih line/range citata; STATE 22/40 linija; `git diff --check` prolazi. `v2/apps`/`v2/packages` bez izmjena.
 - Testovi, typecheck, lint, build, DB probe/preflight, deploy i pilot nisu pokrenuti; testni fajlovi su samo ankeri.
-- Sljedeće: commit/push dokumente na tekuću granu, zatim čekati vlasničku trijažu. Nema koda do **`KREĆEMO U KODIRANJE: 4`**.
+- M4 artefakti commit/push: `db9926b` na `arena/7b5ea9bf-gradix`; sljedeće čeka vlasnička trijaža. Nema koda do **`KREĆEMO U KODIRANJE: 4`**.
 - G1 tek nakon svih 12 modula i `00-UKRSTENO.md`, uz zasebno vlasničko odobrenje.
