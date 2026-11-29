@@ -35,15 +35,15 @@ Provjereno je statičko prosljeđivanje sesijskog `scope`/`projectIds`, servisni
 - **Predmjer i aneksi:** `projects/[id]/boq/route.ts:42-61`, `projects/[id]/amendments/route.ts:42-58` i `projects/[id]/amendments/[amendmentId]/route.ts:14-31` ne šalju scope. Servisi (`project-finance-service.ts:128-142,303-317,390-407`) traže `projects.manage`, samo OWNER/ADMIN.
 - **Novi projekat/uvoz:** `projects/route.ts:46-64` traži `projects.manage`; `createProject()` ne prima ciljni ID za scope check. `imports/apply/route.ts:19-69` za `kind=projects` traži `workers.manage` i ne šalje scope; `import-service.ts:567-573` upisuje/ažurira projekte firme. Obje dozvole su OWNER/ADMIN.
 - **Šifarnik kategorija:** `cost-categories/route.ts:34-48` i `project-budget-service.ts:84-98` ne koriste projectIds; ovo je firmna konfiguracija bez ciljnog projekta, a `projects.costs.manage` uključuje PM. D-043 ne odlučuje ovaj company-wide tok.
-- Odobravanje/odbijanje ručnog troška (`/api/costs/manual/[id]/approve|reject`) pripada M11; registracija i potvrda priloga za zadatke koriste zajednički M1 API. Granice su povezane u `00-VEZE.md`, bez audita tih modula.
+- Ručni trošak approve/reject (`/api/costs/manual/[id]/approve|reject`) pripada M11; generički `/api/attachments/**` je zajednički M1 i ima entitet `PROJECT`. Granice su povezane u `00-VEZE.md`, bez audita tih modula.
 
 ## Privremeni nalazi
 
-M06-F001 | S1 privremena | PM sa `PROJECTS` opsegom može čitati i mijenjati finansije drugog projekta iste firme. GET rute, budžetska revizija i storno ne provode `ctx.projectIds`. | Dokaz: `app/api/costs/route.ts:21-36`; `app/api/projects/[id]/budget/route.ts:53-69`; `server/project-budget-service.ts:336-350`; `app/api/costs/[id]/reverse/route.ts:19-37`; `server/cost-entry-service.ts:808-849`. | Prijedlog: scope helper za GET/POST; integracioni test.
+M06-F001 | S1 privremena | PM sa `PROJECTS` opsegom čita i piše finansije drugog projekta iste firme. GET, budžetski POST i storno ne provode `ctx.projectIds`; budžet i storno su isti nalaz, ne zasebni. | Dokaz: `app/api/costs/route.ts:21-36`; `app/api/projects/[id]/budget/route.ts:53-69`; `server/project-budget-service.ts:336-350`; `app/api/costs/[id]/reverse/route.ts:19-37`; `server/cost-entry-service.ts:808-849`. | Prijedlog: scope helper za GET/POST; integracioni test.
 
 ## Kontrole i otvorena pitanja
 
-- M06-F001 ostaje S1 privremena: propust je unutar iste firme i PM ima odgovarajuću ulogu; štetna izmjena budžeta/knjige je moguća, ali nema potvrđenog cross-tenant pristupa ni kvara obračuna novca.
+- Procjena prema A.2: S1 privremena, ne S0. Štetan budžetski/ledger upis unutar firme je moguć; nema dokaza o cross-company curenju, zaobilaženju role ili pokvarenom obračunu novca.
 - Projektni GET i pisani scope ne oslanjaju se na DB RLS; tenanta štiti `withCompany`/RLS, a PROJECTS skup mora provjeriti API/servis.
 - PM `scope=COMPANY` i dalje nije odlučen za finansijski pregled. D-043 uređuje samo PM-a sa `scope=PROJECTS` na POST budžeta; ne proširivati to na COMPANY bez odluke.
 - Vidljivost pojedinačnog i agregatnog `WORKDAY` iznosa ostaje vlasnička odluka iz D-041/spec 07; ne zaključivati iz samog `projects.costs.view`.
