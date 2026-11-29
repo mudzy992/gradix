@@ -86,10 +86,18 @@
 | M06-078 | DOZVOLA | Isti POST šifarnika | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.costs.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-079 | DOZVOLA | POST šifarnika, izmjena po ID-u | PROJECT_MANAGER; druga firma | ID kategorije nije u firmi iz sesije | Bez izmjene tuđe kategorije | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
 | M06-080 | DOZVOLA | POST /api/cost-categories | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
+| M06-081 | PRELAZ | POST /projects/:id/close: ACTIVE → FINISHED | OWNER/ADMIN | Ista firma; checklist ispunjen; ima troškova | Zatvoriti uz snapshot i zadržati ledger | - | API+DB | - | NOT_IMPLEMENTED |
+| M06-082 | PRELAZ | POST /projects/:id/reopen: FINISHED → ACTIVE | OWNER/ADMIN | Razlog ≥10 znakova; zatvoren projekat | Ponovo otvoriti, auditirati razlog i omogućiti korektivno storno | - | API+DB | v2/apps/web/src/server/project-close-storno.integration.test.ts: it("ponovno otvaranje traži razlog ≥10 znakova, upisuje audit i vraća storno") | COVERED |
+| M06-083 | PRELAZ | POST /projects/:id/budget: revizija n → n+1 | OWNER/ADMIN | Aktivni projekat; nova revizija; prethodna ostaje neizmijenjena | Dodati append-only reviziju | - | API+DB | - | NOT_IMPLEMENTED |
+| M06-084 | PRELAZ | POST /costs/:id/reverse: POSTED → REVERSED | PROJECT_MANAGER | Projekat otvoren; razlog validan; zamjenski red po potrebi | Original ostaje u tragu; novi red stvara se jednom | - | API+DB | - | NOT_IMPLEMENTED |
+| M06-085 | PRELAZ | Storno na FINISHED projektu | PROJECT_MANAGER | Projekt zatvoren; original POSTED | Odbiti i ostaviti original netaknut | PROJECT_CLOSED | API+DB | v2/apps/web/src/server/project-close-storno.integration.test.ts: it("knjiženje na zatvoren projekat je odbijeno, storno vraća reversed=false") | COVERED |
+| M06-086 | VEZA | M7 → M6: payroll `WORKDAY` u `cost_entries` | ACCOUNTANT | Ponovni obračun istog dana | Jedan ledger red po danu; retry ne duplira | - | API+DB | v2/apps/web/src/server/payroll-period.integration.test.ts: it("trošak rada: cost_entries nastaje jednom po danu, ponovni izračun ne duplira") | COVERED |
+| M06-087 | VEZA | M5 → M6: trošak rada mašine u `cost_entries` | PROJECT_MANAGER | Mašinski log ima važeću stopu; projektna veza | Jedan knjiženi red po izvoru i projekat | - | API+DB | v2/apps/web/src/server/project-cost.integration.test.ts: it("sa stopom knjiži jednom (idempotentno po izvoru)") | COVERED |
+| M06-088 | VEZA | M11 → M6: odobreni ručni trošak u `cost_entries` | OWNER/ADMIN | PM zahtjev iznad praga; odobrenje u istoj firmi | Tek odobrenje knjiži jednom; odbijeni zahtjev nema ledger red | - | API+DB | v2/apps/web/src/server/f10-subcontract-manual.integration.test.ts: it("dvostruki ručni trošak i prag 500 KM: iznad čeka vlasnika bez knjiženja") | COVERED |
 
 ## Klasifikacija i granice
 
-- `M06-F001 | S1 privremena, ne S0 prema A.2:` PM ima dopuštenu firmnu rolu, ali `PROJECTS` skup se ne provodi na finansijskim GET-ovima, budžetskoj reviziji i storno putanji. Štetna izmjena istog tenant-a je moguća; nema dokaza o cross-company curenju, zaobilaženju role ili pokvarenom obračunu novca koji bi opravdao S0.
+- `M06-F001 | S0 privremena:` zaobilaženje PROJECTS opsega protivno D-041/D-043 obuhvata finansijsko čitanje, budžetski upis i storno.
 - **Budžet OOS UNOS:** ciljano očekivanje je API `FORBIDDEN` prije revizije. F5 DB/RLS provjerava samo `company_id`; ne postoji PROJECTS sloj u bazi. Trenutni API/service zato ne daje očekivano odbijanje.
 - Budžetski POST i storno su proširenje istog nalaza M06-F001 uz finansijske GET putanje, ne zasebni nalazi.
 - `projects.manage` rute nemaju eksplicitni `ctx.projectIds` check, ali ih guard dopušta samo OWNER/ADMIN; PM redovi su `FORBIDDEN` po roli. To nije dokaz scope kontrole za budući PM grant.
