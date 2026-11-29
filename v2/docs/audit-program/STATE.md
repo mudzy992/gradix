@@ -13,14 +13,14 @@
 - M5: matrica rewrite 44 slučaja; M05-F001/F002 statički S0, M05-F003 S1; testovi nisu pokrenuti.
 - M6: četiri dokumenta pushana; D-041 `028f8c0`; M06-F001 S0 privremena po D-041/D-043; F5 RLS tenant-only.
 - M7: četiri dokumenta osvježena/pushana; M07-F001 S1, M07-F002 S2; matrica ima 60 slučajeva.
-- M5–M7: statički pregled; nema pokrenutih testova, builda, DB probe, deploya ili pilota.
+- M5–M8: statički; bez testova/builda/DB probe/deploya/pilota. M8 docs: 5086f18, 218c9f9, 0c586cd, 118217a; F001–F003 S0, F004 S1 (temp).
 - TASK-CARD sesije 4 pushan `cda989c`; korekcije do `45c6410` pushane.
 
 ## U radu
-- Sesija 4: M8 statički pregled i četiri audit dokumenta; bez izmjena poslovnog koda ili testova.
+- M8 audit završen; sesija 4 nastavlja M9–M12 i `00-UKRSTENO.md`; poslovni kod i testovi nisu mijenjani.
 
 ## Sljedeće
-- M8: dovršiti četiri audit dokumenta; zatim M9–M12 i `00-UKRSTENO.md` po TASK-CARD.
+- M9: početi audit; zatim M10–M12 i `00-UKRSTENO.md` po TASK-CARD.
 - Ne čekati vlasnika; otvorena pitanja ostaju zabilježena ispod.
 
 ## Pitanja za vlasnika
@@ -36,3 +36,4 @@
 - M6: PM `COMPANY`/WORKDAY iznosi ostaju otvoreni; M06 nalaz nije runtime potvrđen.
 - M7: M07-F001 S1; WEEKLY pravilo za sedmicu preko mjeseca i test ostaju otvoreni.
 - M7: M07-F002 S2; D-042 role split ima dokazni plan, ali nema dekodiranih export testova po ulozi.
+- M8: CLIENT/`partner_roles` (M11) i garancijski podsjetnik (M12) su otvoreni; F001–F004 su statički nalazi.
