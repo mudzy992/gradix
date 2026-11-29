@@ -14,14 +14,14 @@ Ovo je statički pregled. Testovi, lint/build aplikacije, DB/preflight, deploy i
 
 - Spec 05 §1.6.23–25 traži tok `OPEN → WAITING_APPROVAL → APPROVED → IN_PROGRESS → DONE`, prag firme, odmah `APPROVED` ispod praga i servisni nalog poslije `APPROVED`.
 - `initialFaultStatus()` za iznos ispod praga vraća `OPEN`, a na/iznad praga `WAITING_APPROVAL`; create i sync pozivaoci koriste tu funkciju. Postojeći test za create ispod praga očekuje `OPEN`, suprotno tekstu specifikacije.
-- `machines.fault.revise` dopušta `OWNER`, `ADMIN`, `PROJECT_MANAGER` i `MECHANIC`; servis provjerava cijenu za `IN_PROGRESS`/`DONE`, ali ne zabranjuje direktni status `APPROVED`. Status se ažurira bez promjene otvorenog `approval_requests` reda.
+- `machines.fault.revise` dopušta `OWNER`, `ADMIN`, `PROJECT_MANAGER` i `MECHANIC`; servis provjerava cijenu za `IN_PROGRESS`/`DONE`, ali ne zabranjuje direktni status `APPROVED` nijednoj od ove četiri role. Status se ažurira bez promjene otvorenog `approval_requests` reda.
 - `machines.fault.approve` pripada `OWNER`/`ADMIN`; approve tok traži `WAITING_APPROVAL` i otvoren zahtjev, zatim ažurira zahtjev i kvar. To je odobreni tok iz D-040.
 - DB `CHECK` ograničava skup statusa i par iznos/valuta, ali ne vezuje `APPROVED` za odobreni zahtjev. Trigger otvara nalog na `APPROVED` bez provjere `approval_requests`.
 - M9 `POST /api/service-orders` može primiti `origin: FAULT` i `faultId`; pregledani servis provjerava vezu mašine/projekta za ograničene opsege, ali ne status kvara. Postojeći test očekuje uspjeh za nalog vezan na kvar `OPEN`.
 
 ## Privremeni nalazi
 
-M05-F001 | S0 privremena | `revise` dopušta PROJECT_MANAGER/MECHANIC da iznad praga postave `APPROVED`, ostavljajući zahtjev `OPEN`; trigger ipak otvara servisni nalog. | Dokaz: `v2/apps/web/src/server/machine-fault-revise.ts:43-69`; `permissions.ts:204-207`; `machine-fault-decide.ts:48-80`; `v2/packages/db/migrations/20261125140000_f8_1_servis_odrzavanje/migration.sql:148-195`. | Prijedlog: blokirati status kroz API i DB guard; odobrenje samo kroz D-040.
+M05-F001 | S0 privremena | Svaka rola s `machines.fault.revise`, uz pristup zapisu po scopeu, može direktno postaviti `APPROVED` iznad praga bez zatvaranja zahtjeva; trigger ipak otvara servisni nalog. | Dokaz: `v2/apps/web/src/server/machine-fault-revise.ts:43-69`; `v2/apps/web/src/server/permissions.ts:204-207`; `v2/packages/db/migrations/20261125140000_f8_1_servis_odrzavanje/migration.sql:148-195`. | Prijedlog: status odobravati samo kroz D-040 API i DB guard.
 
 M05-F002 | S0 privremena | M9 servisni nalog vezan na kvar može se otvoriti dok je kvar `OPEN`, izvan toka odobrenja iz D-040. | Dokaz: `v2/apps/web/src/server/service-order-service.ts:191-197,253-276`; `v2/apps/web/src/server/f8-service-orders.integration.test.ts:631-648`. | Prijedlog: na M9 API/DB granici zahtijevati odobren kvar; koordinisati kroz `00-VEZE.md`.
 
