@@ -11,15 +11,15 @@ Pregledani su GET putanje za projektni ledger, budžet, predmjer i profitabilnos
 ## Planirano naspram postojećeg
 
 - Spec 06 definiše `cost_entries` kao ledger svih izvora, uključujući `WORKDAY`; GET rute koriste `projects.costs.view`. Dozvola uključuje `PROJECT_MANAGER`.
-- D-041 zahtijeva da PM finansije prate sesijski `PROJECTS` opseg. Rute za projektni trošak, budžet i profitabilnost predaju servisu samo user, firmu i role; `scope`/`projectIds` se ne prosljeđuju.
-- `listCostEntries()` filtrira po firmi i ID-ju projekta iz putanje, ali ne provjerava dodjelu iz sesije. `getBudget()`, `getBoq()` i `getProfitability()` također provjeravaju rolu i tenant, ne PM-ov `PROJECTS` opseg.
+- D-041 zahtijeva da PM finansije prate sesijski `PROJECTS` opseg. Rute za ledger, budžet, predmjer i profitabilnost predaju servisima samo user, firmu i role; `scope`/`projectIds` se ne prosljeđuju. `guard()` provjerava sesiju i rolu, ne projektni scope.
+- M6 migracija uključuje `FORCE RLS`, ali `tenant_isolation` za finansijske tabele provjerava samo `company_id = app.company_id`. `withCompany()` postavlja samo firmni kontekst; RLS ne ograničava projekte po dodjeli.
 - Ručni trošak je zaseban kontrolni primjer: `createManualCost()` provjerava `scope` i `projectIds`, a njegova ruta ih prosljeđuje. To ne štiti read putanje.
 - M6 ledger API vraća `WORKDAY` redove sa iznosom; spec 06 izračunava trošak rada iz sati i satnice. Spec 07 kaže da PM/šef vide sate, nikad iznose; vlasnik još nije odlučio kako se to pravilo primjenjuje na M6 finansijski prikaz.
 - Postojeći test provjerava PROJECTS scope za listu i detalj projekta, a test troškova ACCOUNTANT pregled i zabranu ručnog knjiženja; nema odgovarajućeg PM scope testa za finansijske rute.
 
 ## Privremeni nalazi
 
-M06-F001 | S0 privremena | PM sa `PROJECTS` opsegom može preko ID-ja čitati finansije drugog projekta iste firme; GET servisi ne provjeravaju sesijski opseg. | Dokaz: `v2/apps/web/src/app/api/projects/[id]/costs/route.ts:15-33`; `v2/apps/web/src/server/cost-entry-service.ts:1180-1215`; `v2/apps/web/src/server/project-budget-service.ts:192-203`; `v2/apps/web/src/server/project-finance-service.ts:460-509`. | Prijedlog: provjeriti sesijski `scope`/`projectIds` na svim M6 finansijskim GET putanjama.
+M06-F001 | S1 privremena | PM sa `PROJECTS` opsegom može čitati finansije drugog projekta iste firme; API, servisi i RLS nemaju projektni scope. | Dokaz: `v2/apps/web/src/server/guard.ts:16-60`; `v2/apps/web/src/server/cost-entry-service.ts:1180-1215`; `v2/packages/db/migrations/20261124170100_f5_2_ledger_budzet/migration.sql:637-647`. | Prijedlog: provesti i testirati sesijski scope na M6 read putanjama.
 
 ## Kontrole i otvorena pitanja
 
