@@ -1,33 +1,35 @@
-# M07 — Obračun sati: sedmični prag na granici mjeseca
+# M07 — Obračun sati: sedmični prag i izvozni scope
 
 **Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Kodna osnova:** `e7a37910a9c0a651d3d77a059592d755330b399c`.
 
-**Normativno:** [specifikacija 07](../../specs/07-obracun-sati-trosak-rada.md) §1.1–1.2 i §1.8; `ODLUKE.md` D-039 za M3/M6 granicu. Pregled je fokusiran na WEEKLY obračun preko mjesečnog perioda i povezane pristupne granice; nije potpuna revizija svih M7 tokova.
+**Normativno:** [specifikacija 07](../../specs/07-obracun-sati-trosak-rada.md) §1.1–1.2, §1.6, §1.8, §3; `ODLUKE.md` D-039/D-042. Fokus: WEEKLY obračun preko mjeseca i izvoz po ulozi; nije potpuna revizija svih M7 tokova.
 
 ## Opseg i dokazni standard
 
-Statički su pregledani `periodBounds()`, `loadPeriodDays()`, sedmični drugi prolaz u `payroll-period-service.ts`, domenski `classifyDay()`, relevantni testovi, dozvole za payroll i M6 `WORKDAY` granica. Testovi, lint/build, DB probe, deploy i pilot nisu pokrenuti. Testni blokovi su samo ankeri, ne dokaz prolaza.
+Statički pregledani su obračun, izvozni API i builder, dozvole, puni payload CSV/XLSX, hours-only CSV i testni ankeri. Testovi, lint/build, DB probe, deploy i pilot nisu pokrenuti. Linije su pregledane u radnom stablu; navedeni testovi nisu izvršeni.
 
 ## Planirano naspram postojećeg
 
-- Spec 07 definiše obračun po kalendarskom mjesecu i WEEKLY ili DAILY prag; ne definiše kako se sedmični akumulator prenosi preko prvog/posljednjeg dana mjeseca.
-- `periodBounds()` vraća prvi i zadnji datum mjeseca. `loadPeriodDays()` učitava samo dane unutar tih granica, sa potvrđenim statusom; upit ne učitava prethodne dane iste sedmice.
-- Prvi prolaz poziva `classifyDay()` sa `priorWeekMinutes: 0`. WEEKLY drugi prolaz grupiše samo učitane dane i kreće sa `accumulated = 0` na početku svake sedmice. Zato prva djelimična sedmica mjeseca ne dobija sate iz prethodnog mjeseca.
-- Komentar servisa kaže da sedmični prag uključuje dane van mjeseca (primjer 30.01–05.02), ali query opsega i drugi prolaz ih ne učitavaju. Domena podržava `priorWeekMinutes`; problem je što mjesečni servis ne dobavlja prethodni kontekst.
-- Integracioni test WEEKLY obračuna koristi 02–06.03, bez prelaska granice mjeseca. Domenski test ručno zadaje 36 prethodnih sati, ali ne testira mjesečni servis niti izvor tog konteksta.
-- M7 dozvole razdvajaju `payroll.view/manage/approve` od `payroll.hours.export`; `getMyPayroll()` veže vlastite podatke preko `workers.user_id`, a iznosne linije vraća tek za APPROVED/LOCKED. Postojeći test pokriva taj servisni slučaj, ali nije pokrenut.
-- M7 knjiži trošak rada `WORKDAY` u M6 ledger. Spec 07 §1.8.29 kaže PM/šef vide sate, nikad iznose; M6 D-041 ostavlja PM `COMPANY` scope i M6 vidljivost WORKDAY iznosa otvorenim. Ovaj M7 pregled ne odlučuje M6 pristup.
+- WEEKLY mjesečni servis učitava samo dane unutar perioda i drugi prolaz počinje s `accumulated = 0`; sedmica koja počinje u prethodnom mjesecu gubi ranije sate. M07-F001 ostaje S1 privremena.
+- Spec 07 §1.8/29 i D-042 su osnova role granice. API ugovor §3 veže `GET /api/pay-periods/:id/export` za `payroll.hours.export`; `permissions.ts:311` daje tu dozvolu OWNER, ADMIN, PROJECT_MANAGER i ACCOUNTANT, ali ne SITE_SUPERVISOR.
+- `/api/pay-periods/:id/export` predaje format i sesijske role builderu (`route.ts:18-44`); ruta i builder provjeravaju `payroll.hours.export` (`payroll-export.ts:74-75`).
+- Builder poziva `listPeriods()`, koji dodatno traži `payroll.view` (`payroll-period-service.ts:549-556`); `listLines()` ponavlja taj uslov (`:1776-1796`).
+- PROJECT_MANAGER prolazi route guard, ali servis vraća `FORBIDDEN` prije fajla; SITE_SUPERVISOR pada na guardu. Trenutno nije dokazan iznosni payload tim rolama.
+- OWNER/ADMIN/ACCOUNTANT koji prođu oba uslova dobijaju isti payload — builder nema role-specifičnu kolonu/worksheet granu (`payroll-export.ts:131-198,207-247`). `OBRAČUN` ima sate i dane po radniku te terenski dodatak, korekciju, akontaciju, pozajmicu, ukupnu zaradu, odbitke i bruto osnovu. `RASPIS` dodaje `Satnica (centi)` i `Iznos` po komponenti.
+- Nema završnog ukupnog reda firme; `OBRAČUN` je agregatni red po radniku, a `RASPIS` red po obračunskoj liniji. CSV poziva samo `toCsv(headerLines, columns, rows)` pa sadrži agregatne `OBRAČUN` kolone, ne zaseban `RASPIS` list (`payroll-export.ts:157-198,207-214`). XLSX ima listove `OBRAČUN` i `RASPIS` (`:221-239`).
+- Zaglavlje prikazuje period i `OBRACUN-2`, konačan/provizoran status i stanje perioda (`payroll-export.ts:131-139`). Ime fajla je `obracun-YYYY-MM[ -provizorno].csv|xlsx` (`:207-214,241-247`); ne postoji hours-only varijanta tog endpointa.
+- Zasebni `/api/workdays/hours-export` vraća samo `radnik,datum,sati,projekat,status` i naziv `obracun-sati-FROM-TO.csv` (`hours-csv.ts:6-15,26-40`; route `:18-52`). Sati sami ne određuju BAM iznos: satnica, koeficijenti i parametri nisu u tom fajlu; tačan iznos se ne može jedinstveno rekonstruisati bez tih ulaza.
 
-## Privremeni nalaz
+## Privremeni nalazi
 
-M07-F001 | S1 privremena | Uz WEEKLY osnov, prva djelimična sedmica mjeseca resetuje akumulator i izostavlja sate iz prethodnog mjeseca; prekovremeni sati/iznos na početku perioda mogu biti pogrešno klasifikovani. | Dokaz: `payroll-period-service.ts:782-786,831-857`; `payroll-hours.ts:148-156`. | Prijedlog: vlasnik definiše prenos sedmičnog konteksta; dodati mjesečni integracioni test prije izmjene.
+M07-F001 | S1 privremena | Uz WEEKLY osnov, prva djelimična sedmica mjeseca resetuje akumulator i izostavlja sate iz prethodnog mjeseca; sati/iznos na početku perioda mogu biti pogrešno klasifikovani. | Dokaz: `payroll-period-service.ts:782-786,831-857`; `payroll-hours.ts:148-156`. | Prijedlog: vlasnik definiše prenos sedmičnog konteksta; dodati mjesečni integration test.
+
+M07-F002 | S2 privremena | `payroll.hours.export` prima PM na API granici, ali builder daje isti money payload svakoj roli koja prođe; `payroll.view` trenutno odbija PM, a SITE_SUPERVISOR nema grants. | Dokaz: `permissions.ts:311,323`; `api/pay-periods/[id]/export/route.ts:18-44`; `payroll-export.ts:131-198`; `payroll-period-service.ts:549-556`. | Prijedlog: razdvojiti izvoz sati i puni obračun; testirati sadržaj po ulozi.
 
 ## Kontrole i otvorena pitanja
 
-- Nalaz je uslovan: WEEKLY osnova i potvrđeni rad u istoj sedmici prije početka mjesečnog perioda. Puni sedmični test unutar jednog mjeseca pokriva osnovni akumulator, ne ovu granicu.
-- Vlasnik treba odrediti da li se sati prethodnog mjeseca koriste samo kao sedmični kontekst za dane tekućeg perioda, da li se prag resetuje na mjesec ili vrijedi treće pravilo. Ne birati jednu mogućnost iz koda.
-- Ako se prenosi prethodni kontekst, odlučiti kako postupiti kada dan ranijeg mjeseca nije potvrđen, ima otvoren sukob ili je raniji period već APPROVED/LOCKED; i da li to blokira tekući obračun.
-- Razjasniti pripisivanje prekovremenog troška po datumu rada i međudjelovanje sa M6 `cost_entries`; ne mijenjati M6 iznose ili payroll ugovor u ovom auditu.
-- Nema testa za kalendarsku sedmicu koja presijeca obračunski mjesec. Testovi navedeni u matrici nisu izvršeni.
-
-Nije mijenjan poslovni kod, specifikacija, migracija, test ili UI. Implementacija ostaje iza **`KREĆEMO U KODIRANJE: 7`**.
+- M07-F002 je S2: statički dokaz pokazuje ugovorni mismatch i puni money payload iza role-gatea, ne dokazuje da PM/šef trenutno preuzimaju taj fajl. CSV dodatno ne uključuje raspis iz XLSX/spec §1.6.
+- Za hours-only CSV nema iznosa, satnice ni obračunskih parametara; iz samog broja sati ne proizlazi jedinstven novčani iznos. Ne miješati ovaj izvoz sa punim XLSX/CSV obračunom.
+- Nije pronađen odgovarajući test koji za svaku rolu dekodira CSV/XLSX i provjerava kolone, agregate, header, filename i odbijanje drugog tenant-a. M07 matrica taj jaz bilježi kao `NOT_IMPLEMENTED`.
+- M7 knjiži `WORKDAY` u M6 ledger; M6-F001 je odvojen M6 PROJECTS scope nalaz (vidi `00-VEZE.md`). Ne proširivati ovaj audit na M6 finansijski read.
+- Testovi nisu pokrenuti. DB/RLS probe, build, deploy i pilot nisu urađeni; implementacija je iza **`KREĆEMO U KODIRANJE: 7`**.
