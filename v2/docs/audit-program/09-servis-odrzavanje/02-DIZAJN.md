@@ -29,7 +29,7 @@
 6. M6 dobija jedan izvorni `SERVICE_ORDER` red. Mašina bez projektnog nosioca ostaje samo trošak mašine; nalog vezan za projekat prenosi jedan trošak na projekat. M9 ne uređuje M6 ledger ni njegov scope.
 7. `/ured/servis/planovi` koristi šablon i plan uz stvarnu jedinicu mašine. HOURS i KM ne smiju porediti neuporedive izvore; `DAYS` koristi firmni poslovni datum. Po zatvaranju preventivnog naloga plan se pomjera iz stvarnog brojila/dana i idempotentno otvara sljedeći ciklus.
 8. `/ured/masine/[id]` prikazuje planove, historiju, MTBF/MTTR i trošak/h. Datumi se računaju iz istog firmnog kalendara kao satnica i M6 knjiženje; postojeće vrijednosti ostaju historijski snapshot.
-9. `/ured/dijelovi` i detalj naloga prikazuju stanje iz kretnji. Izdavanje dijela je OUT kretnja i idempotentna veza na nalog; M10 preuzima višestruka skladišta/popise/nabavku, ne paralelno stanje.
+9. `/ured/dijelovi` i detalj naloga prikazuju stanje iz kretnji. Izdavanje dijela je OUT kretnja i idempotentna veza na nalog; M11 preuzima višestruka skladišta/popise/nabavku, ne paralelno stanje. Spec 09 navodi M10, a INVENTAR M11.
 10. `reminders.scan` i kartica servisa na Pregledu troše M09 izračun; broj čekanja odobrenja mora se zasnivati na OPEN zahtjevu, a odredišni link mora primijeniti isti status koji kartica prikazuje. Isporuka i zajedničko rangiranje ostaju M12 granica.
 
 ## Prevencija grešaka i sigurnost
