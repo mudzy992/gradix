@@ -7,7 +7,7 @@
 | Faza | Aktivnost | Dokaz/izlaz | Kapija |
 |---|---|---|---|
 | P0 — vlasničke odluke | Odlučiti PM `COMPANY` scope i PM vidljivost pojedinačnog/agregatnog `WORKDAY` iznosa | Dopunjena `ODLUKE.md`; verzija i vlasnik odluke | Bez odgovora nema promjene API ugovora |
-| P1 — statička provjera | Mapirati `guard`, sesijski scope, svaki service argument, SQL tenant/scope uslov, RLS i sve direktne read/izvoz rute | Popunjena matrica; evidentirane neprovjerene DB zaštite | Ne zaključivati iz API koda da RLS postoji/ne postoji |
+| P1 — statička provjera | Završeno za pregledane GET rute: guard/servis ne provode scope; F5 migracija ima tenant-only `FORCE RLS`, ne PROJECTS politiku | Matrica mapira rute i RLS; primijenjena DB konfiguracija ostaje neprovjerena | Statička migracija nije runtime RLS dokaz |
 | P2 — ciljni testovi | Dodati/odobriti API integracione testove: PROJECTS dodijeljen/nepovezan projekat na costs, budget, boq, profitability; COMPANY po odluci; druga firma; anoniman i nedozvoljena rola | Test kod i rezultat po CI artefaktu | Test se ne prijavljuje kao izvršen bez stvarnog pokretanja |
 | P3 — regresija | Provjeriti ručni trošak: ACCOUNTANT može čitati, ne može knjižiti; projekat van scope odbija se; OWNER/ADMIN postojeći tokovi ostaju | Prošireni regressioni slučajevi | Odvojiti read scope od write autorizacije |
 | P4 — iznosi | Nakon odluke, testirati red `WORKDAY`, ukupni posted trošak, budžet/maržu/EAC, export i UI za svaku dozvoljenu rolu | Testovi sa iznosom i očekivanim skrivanjem/prikazom | Prije odluke ne mijenjati `amount` payload |
