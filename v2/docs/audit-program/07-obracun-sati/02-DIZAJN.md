@@ -31,9 +31,12 @@ Nijedan model nije izabran ovim dokumentom. Trenutni komentar servisa sugeriše 
 
 ## 4. Uloge, pristup i postojeće površine
 
-- `payroll.view/manage/approve`: OWNER, ADMIN, ACCOUNTANT; `payroll.hours.export`: OWNER, ADMIN, PROJECT_MANAGER, ACCOUNTANT. Šefovi i PM imaju sate po specu, ne iznose.
+- D-042: `payroll.view/manage/approve` i puni izvoz (`payroll.full.export`, nova dozvola) samo OWNER/ADMIN/ACCOUNTANT. `payroll.hours.export` je samo PROJECT_MANAGER/SITE_SUPERVISOR i vraća sate bez satnica/iznosa. To je ciljna lista, ne opis trenutnih grants.
+- Trenutno `payroll.hours.export` uključuje OWNER/ADMIN/PROJECT_MANAGER/ACCOUNTANT, a puni `/api/pay-periods/:id/export` koristi istu dozvolu; PM zatim odbija servisni `payroll.view` gate. `/api/workdays/hours-export` koristi i `export.data`, pa SITE_SUPERVISOR trenutno ne prolazi drugi gate.
+- Puni izvoz ostaje na postojećoj ruti, sa `OBRAČUN`/`RASPIS`, direct amount/rate kolonama, `OBRACUN-2` zaglavljem i `obracun-YYYY-MM[-provizorno].xlsx|csv` imenom; njegova dozvola mora se odvojiti od hours-only rute.
+- Sati-only ruta zadržava dozvoljene filtere i isporučuje samo `radnik,datum,sati,projekat,status`; bez satnice, iznosa, agregata zarade ili kolone kojom se novac može rekonstruisati iz izvoza.
 - `/ured/obracun-sati`, `/ured/obracun-sati/[period]`, `/api/pay-periods/:id/calculate` i postojeći obračunski drill-down su postojeće površine; ne uvoditi novi ekran.
-- `getMyPayroll()` veže nalog za vlastiti worker red, vraća mjesečne sate, a iznosne linije tek za APPROVED/LOCKED. Ne mijenjati ovu granicu u sklopu sedmičnog popravka.
+- `payroll.own.view` važi za sve role, ali `getMyPayroll()` veže nalog na samo vlastiti worker red; iznosne linije se prikazuju tek na APPROVED/LOCKED prema spec §1.8/28. Ovo nije puni izvoz i ne prima tuđi worker ID.
 - M7 proizvodi `WORKDAY` trošak za M6 ledger; PM pristup iznosu u M6 ostaje prema D-041 otvoren i izvan ovog dizajna.
 - D-039 navodi M3/M6 vlasničku granicu oko plaćenih pauza; taj nesklad se ne rješava ovim WEEKLY auditom.
 
