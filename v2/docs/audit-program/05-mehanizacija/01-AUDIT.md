@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Kodna osnova:** `e7a37910a9c0a651d3d77a059592d755330b399c`.
 
-**Normativno:** [specifikacija 05](../../specs/05-mehanizacija.md) §1.6.23–25, [odluka D-040](../ODLUKE.md#d-040). Ovaj pregled pokriva prag, odobrenje kvara i vezu sa servisnim nalogom; ostale M5 površine nisu revidirane ovim izvještajem.
+**Normativno:** [specifikacija 05](../../specs/05-mehanizacija.md) §1.6.23–25, `ODLUKE.md` (D-040). Ovaj pregled pokriva prag, odobrenje kvara i vezu sa servisnim nalogom; ostale M5 površine nisu revidirane ovim izvještajem.
 
 ## Opseg i dokazni standard
 
