@@ -9,7 +9,7 @@
 - R6 M1/M2: dokumenti, veze i dodaci završeni; 18/25 COVERED ankera i 5 seeded spot-check uzoraka po modulu.
 - R6 M3/M4: dodaci, četiri dokumenta i veze završeni; 12/16 COVERED ankera, 5 seeded spot-check uzoraka po modulu.
 - R4 lint log uklonjen `61a162c`; `INVENTAR.md` wrap fix `7765f23`.
-- Završni `audit-lint --all`: 27 fajlova zeleno (2026-11-27).
+- Završni `audit-lint --all`: 39 fajlova zeleno nakon M5–M7 (2026-11-27).
 - M1–M4 audit je statički; bez testova, builda, DB/RLS runtime, deploy-a ili pilota.
 - M5: 4 dokumenta završena/pushana; D-040 `08b3096`, docs `4be480a`, `3656e48`, `78bdcbd`, `a5bc6e4`; veza `d19b85d`.
 - M6: 4 dokumenta završena/pushana; D-041 `028f8c0`; M06-F001 S1 privremena; F5 RLS statički samo po firmi.
