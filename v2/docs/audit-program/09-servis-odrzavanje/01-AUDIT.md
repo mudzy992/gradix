@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **HEAD na početku:** `d97385f`.
 
-**Normativno:** [specifikacija 09](../../specs/09-servis-odrzavanje.md) §§1–5. Modul 9 je vlasnik servisnog naloga, plana održavanja i osnovnog toka dijelova; M5, M6 i M10 ostaju vlasnici svojih izvora i proširenja.
+**Normativno:** [specifikacija 09](../../specs/09-servis-odrzavanje.md) §§1–5. M9 je vlasnik naloga, plana i osnovnih dijelova. INVENTAR dodjeljuje puno skladište M11; spec 09 §§1.3/5 navodi M10, koji je u inventaru dnevnik/HSE.
 
 ## Opseg i dokazni standard
 
@@ -11,7 +11,7 @@ Statički su pregledani servisni API/servisi, dozvole i scope, F8 migracija i po
 ## Planirano naspram postojećeg
 
 - Nalozi koriste `PLANNED → APPROVED → IN_PROGRESS → WAITING_PARTS → DONE/CANCELLED`, a domena odbija nedozvoljene prelaze; F8 triger bilježi događaje uz status. Web i sync završavaju nalog zajedničkom transakcijom koja računa komponente i knjiži M6 trošak (`service-maintenance.ts:34-48,74-92`; migracija `20261125140000_f8_1_servis_odrzavanje/migration.sql:257-308`; `service-order-transaction.ts:29-203`).
-- Postoje red čekanja `/ured/servis`, detalj naloga, planovi, kartica mašine i minimalni `/ured/dijelovi`. Zaliha se računa iz kretnji; M10 proširuje skladišta/popise/nabavku bez preuzimanja M9 ledger-a (`servis/page.tsx:21-61`; `maintenance-service.ts:177-193`; migracija F8 §4).
+- Postoje red čekanja `/ured/servis`, detalj naloga, planovi, kartica mašine i minimalni `/ured/dijelovi`. Zaliha se računa iz kretnji; inventar dodjeljuje proširenje skladišta/popisa/nabavke M11 (`servis/page.tsx:21-61`; `maintenance-service.ts:177-193`; migracija F8 §4).
 - M9 rute koriste `service.view`, `service.manage` i `service.approve`; M6 zapis prolazi kao jedan `SERVICE_ORDER` izvor na projekat ili samo mašinu. Tenant transakcije i F8 FORCE RLS postoje za nove servisne, planerske i skladišne tabele (`permissions.ts:217-232`; `cost-entry-service.ts:650-730`; F8 migracija:584-611).
 - Spec §3 ne navodi ACCOUNTANT za `service.view`/`stock.view`, PROJECT_MANAGER za `service.manage` ni SITE_SUPERVISOR za `stock.manage`; kod ih uključuje. Spec dodjeljuje `equipment.view` za održavanje/pouzdanost, dok rute traže `service.view`: MACHINE_OPERATOR gubi taj pristup, a ACCOUNTANT dobija pristup. Namjera nije potvrđena; razlika po radnji i vidljivim podacima je u M09-F004.
 - POST naloga pretvara neparsabilnu procjenu u `null`, provjerava prag kao nulu, a zatim sprema nulu. PATCH mijenja iznos, ali otvoreni zahtjev zadržava stari `amount_cents`; početak rada provjerava status zahtjeva, ne jednakost s trenutnom procjenom (M09-F002/F003).
@@ -49,7 +49,7 @@ Prijedlog: koristiti stanje evaluatora i stvarni approval status, povezati param
 
 - M09→M06: M9 šalje jedan `SERVICE_ORDER` zapis; projektni ledger, kategorije, storno i PROJECTS scope ostaju M6. M09-F001 je granica integracije, ne revizija M6.
 - M09→M05: nalog troši odobreni fault signal; M05-F002 ostaje jedini nalaz o `OPEN` kvaru. M5 ručno brojilo i `machine_meter_readings` su međumodulski handoff za održavanje.
-- M09→M04/M07: satnica mehaničara i sati rada su ulazi; njihov obračun/retencija ne proširuju ovaj audit. M09→M10: osnovni OUT/IN ledger ostaje, a više skladišta i nabavka pripadaju M10.
+- M09→M04/M07: satnica mehaničara i sati rada su ulazi; njihov obračun/retencija ne proširuju ovaj audit. M09→M11: osnovni OUT/IN ledger ostaje, a više skladišta i nabavka pripadaju M11 prema INVENTARU; spec 09 §§1.3/5 kaže M10.
 - M09→M12: worker podsjetnici i zajednički Pregled su prikaz/isporuka; M09 bilježi samo servisni izvor i njegov ugovor. Top-3 prikaz i zajedničko rangiranje ostaju za M12.
 - Postojeći ankeri: `f8-service-orders.integration.test.ts` pokriva tokove, odobrenje, M6 mapiranje, garanciju, plan i izolaciju; `f8-service-sync.integration.test.ts` pokriva ponovljeni sync i trošak; `service-maintenance.test.ts` pokriva domenske formule. Nijedan nije pokrenut.
 - Otvoreno je tumačenje statusa `CANCELLED`: §1.1 navodi otkazivanje iz svakog stanja osim `DONE`, a §3 navodi `reject`, bez zasebne cancel rute. Pitanje je zabilježeno u `STATE.md`; bez odgovora se ne predlaže novi API.
