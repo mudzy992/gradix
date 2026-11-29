@@ -40,3 +40,4 @@ D-037 | 2026-11-27 | M03 | Praznik se predlaže po specu §1.3.15 bez automatske
 D-038 | 2026-11-27 | M03 | Sedmični roster prati historijske dodjele na datum rada; validan `weekStart` se normalizuje na ponedjeljak za GET/decide/lock; podrazumijevana sedmica koristi firmnu zonu.
 D-039 | 2026-11-27 | M03 | M3 dnevni/sedmični read modeli i CSV sabiraju samo WORK; plaćene pauze u obračunu ostaju zasebna M6 odluka.
 D-040 | 2026-11-27 | M05 | Kvar iznad praga ostaje `WAITING_APPROVAL` do završetka OWNER/ADMIN toka `machines.fault.approve`; `machines.fault.revise` ne smije postaviti `APPROVED`. Servisni nalog se otvara tek nakon tog toka.
+D-041 | 2026-11-27 | M06 | Finansijski pregled PROJECT_MANAGER-a prati sesijski `PROJECTS` opseg; `COMPANY` opseg za PM i vidljivost iznosa `WORKDAY` nisu odlučeni.
