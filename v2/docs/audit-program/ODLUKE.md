@@ -42,3 +42,4 @@ D-039 | 2026-11-27 | M03 | M3 dnevni/sedmični read modeli i CSV sabiraju samo W
 D-040 | 2026-11-27 | M05 | Kvar iznad praga ostaje `WAITING_APPROVAL` do završetka OWNER/ADMIN toka `machines.fault.approve`; `machines.fault.revise` ne smije postaviti `APPROVED`. Servisni nalog se otvara tek nakon tog toka.
 D-041 | 2026-11-27 | M06 | Finansijski pregled PROJECT_MANAGER-a prati sesijski `PROJECTS` opseg; `COMPANY` opseg za PM i vidljivost iznosa `WORKDAY` nisu odlučeni.
 D-042 | 2026-11-27 | M07 | Puni obračun s iznosima izvoze samo OWNER/ADMIN/ACCOUNTANT; PROJECT_MANAGER i SITE_SUPERVISOR mogu izvoziti samo sate, bez iznosa i satnica.
+D-043 | 2026-11-27 | M06 | PROJECT_MANAGER sa sesijskim opsegom PROJECTS mijenja budžet kroz POST /api/projects/:id/budget samo za projekte iz `ctx.projectIds`; dopunjuje D-041 koji uređuje pregled.
