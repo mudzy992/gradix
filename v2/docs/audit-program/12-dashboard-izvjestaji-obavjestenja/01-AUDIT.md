@@ -28,8 +28,8 @@ M12-F003 | S2 privremena | Pregledani reminder worker skenira obaveze i održava
 - Testni ankeri su pročitani, ne izvršeni: `v2/apps/web/src/server/data-health.integration.test.ts:82-140` (dashboard/akcione liste), `report-job-permissions.test.ts`, `report-job-read.integration.test.ts`, `notification.integration.test.ts`, `v2/apps/web/src/app/api/search/route.test.ts`, `v2/apps/worker/src/company-ids.integration.test.ts` i `hours-export.integration.test.ts`.
 - Nema ciljanog `PROJECTS` testa za `/api/dashboard/risky-projects`, ni testa koji provjerava garancije za `expiring_guarantees`. Za svaki dashboard signal brojanje i detaljna lista treba da dijele opseg.
 - M12→M06: KPI/Budget views su read-model; M6 je vlasnik `cost_entries`, projekata, budžeta i kalkulacija. M12 ne radi ponovno izračunavanje izvora.
-- M12→M7/M8: HSE akcije i tender checklist/garancije izvor su susjednih modula; samo reminder agregacija unutar M12. Ne auditirati njihove poslovne tokove ovdje.
-- M12→M10: HSE dnevnik je source of truth za HSE akcije; auditu M10 pripadaju expiry/status mutation, M12 reminder delivery.
-- M12→M11: minimum, pending purchase, invoice mismatch, subcontract statement/guarantee izvori su M11; M12 action/count view ih projicira.
-- M12→M05: fuel/hour views po scopeu su read-only prikazi; gorivo i sati ostaju izvorni moduli.
+- M12→M8: tender rokovi i checklist garancije izvorni su M8 podaci; M12 je granica agregacije akcija/podsjetnika, ne tender workflowa.
+- M12→M10: HSE dnevnik/mjere su M10 izvor; M12 je granica reminder dostave i rangiranja, ne HSE statusa.
+- M12→M11: minimum, nabavka, neslaganje računa i situacije izvorni su M11 podaci; M12 ih projicira u akcije.
+- M12→M05/M07: izvještaji goriva i sati koriste izvore/modulne dozvole; M12 ih ne mijenja.
 - Ostaje nepoznato: efektivni grants/RLS u ciljnoj bazi, deployed commit, actual scheduler cadence, worker retry/dead-letter ponašanje i runtime recipient privacy. Ne tvrdim da su sigurni bez probe.
