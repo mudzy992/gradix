@@ -39,11 +39,11 @@ Provjereno je statičko prosljeđivanje sesijskog `scope`/`projectIds`, servisni
 
 ## Privremeni nalazi
 
-M06-F001 | S1 privremena | PM sa `PROJECTS` opsegom čita i piše finansije drugog projekta iste firme. GET, budžetski POST i storno ne provode `ctx.projectIds`; budžet i storno su isti nalaz, ne zasebni. | Dokaz: `app/api/costs/route.ts:21-36`; `app/api/projects/[id]/budget/route.ts:53-69`; `server/project-budget-service.ts:336-350`; `app/api/costs/[id]/reverse/route.ts:19-37`; `server/cost-entry-service.ts:808-849`. | Prijedlog: scope helper za GET/POST; integracioni test.
+M06-F001 | S0 privremena | Zaobilaženje PROJECTS opsega protivno D-041/D-043 dopušta PM-u čitanje, budžetski upis i storno na drugom projektu iste firme. | Dokaz: `app/api/costs/route.ts:21-36`; `app/api/projects/[id]/budget/route.ts:53-69`; `server/project-budget-service.ts:336-350`; `app/api/costs/[id]/reverse/route.ts:19-37`; `server/cost-entry-service.ts:808-849`. | Prijedlog: scope helper za GET/POST; integracioni test.
 
 ## Kontrole i otvorena pitanja
 
-- Procjena prema A.2: S1 privremena, ne S0. Štetan budžetski/ledger upis unutar firme je moguć; nema dokaza o cross-company curenju, zaobilaženju role ili pokvarenom obračunu novca.
+- Razlog S0 prema `RULES.md` §4: zaobilaženje opsega protivno D-041/D-043 obuhvata finansijsko čitanje, budžetski upis i storno.
 - Projektni GET i pisani scope ne oslanjaju se na DB RLS; tenanta štiti `withCompany`/RLS, a PROJECTS skup mora provjeriti API/servis.
 - PM `scope=COMPANY` i dalje nije odlučen za finansijski pregled. D-043 uređuje samo PM-a sa `scope=PROJECTS` na POST budžeta; ne proširivati to na COMPANY bez odluke.
 - Vidljivost pojedinačnog i agregatnog `WORKDAY` iznosa ostaje vlasnička odluka iz D-041/spec 07; ne zaključivati iz samog `projects.costs.view`.
