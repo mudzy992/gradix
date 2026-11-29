@@ -39,3 +39,4 @@ D-036 | 2026-11-27 | M03 | Absence prije confirm/booking traži eksplicitnu WORK
 D-037 | 2026-11-27 | M03 | Praznik se predlaže po specu §1.3.15 bez automatske promjene `day_kind`; rad tog dana ostaje eksplicitni WORK s prazničnim markerom.
 D-038 | 2026-11-27 | M03 | Sedmični roster prati historijske dodjele na datum rada; validan `weekStart` se normalizuje na ponedjeljak za GET/decide/lock; podrazumijevana sedmica koristi firmnu zonu.
 D-039 | 2026-11-27 | M03 | M3 dnevni/sedmični read modeli i CSV sabiraju samo WORK; plaćene pauze u obračunu ostaju zasebna M6 odluka.
+D-040 | 2026-11-27 | M05 | Kvar čija je procjena na pragu ili iznad ostaje `WAITING_APPROVAL` do završetka OWNER/ADMIN toka `machines.fault.approve`; `machines.fault.revise` ne smije postaviti `APPROVED`. Servisni nalog se otvara tek nakon tog toka.

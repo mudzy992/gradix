@@ -31,3 +31,5 @@
 - M3: privremeni nalazi M03-F001–F015; snapshot, shared lock, correction i receipt ACL tehnički dizajn otvoren.
 - M3: inventory dodjeljuje payroll M7, dok D-039 naziva paid-break obračun M6; owner alignment ostaje otvoren.
 - M4: nalazi M04-F001–F012 čekaju vlasničku trijažu; posebno bulk, offboarding, retencija, supervisor i PPE.
+- M5: D-040 je unesen; DB guard i veza sa servisnim nalogom još se provjeravaju.
+- M5: §1.6/24 kaže ispod praga odmah `APPROVED`; ne definiše revise, a create sada daje `OPEN`. Tražiti odluku vlasnika.
