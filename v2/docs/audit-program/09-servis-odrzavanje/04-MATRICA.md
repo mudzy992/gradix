@@ -65,7 +65,7 @@
 | M09-059 | DOZVOLA | PROJECTS scope za listu/detalj/izmjenu naloga | PROJECT_MANAGER | Projekat nije dodijeljen sesiji | Odbiti bez naloga, troška ili metapodataka | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
 | M09-060 | VEZA | M09 → M06 `SERVICE_ORDER` knjiženje | MECHANIC | Završetak sa projektom ili bez njega | Jedan ledger red: projekat ili samo mašina, nikad oboje | - | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("trošak sa projektom ide na projekat; bez projekta SAMO na mašinu — nikad oboje") | COVERED |
 | M09-061 | VEZA | M09 → M05 odobreni fault otvara nalog | OWNER | Fault prelazi u APPROVED; ponovni prelaz | Tačno jedan vezani PLANNED nalog; M05-F002 ostaje M05 granica | - | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("APPROVED kvar otvara tačno jedan nalog; drugi APPROVED ne pravi duplikat") | COVERED |
-| M09-062 | VEZA | M09 → M10 OUT kretnja za dio | MECHANIC | Isti `actionId`/izvor se ponovi | Jedan OUT i jedan part; stanje je SUM kretnji | STOCK_ALREADY_POSTED | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("utrošak dijela skida zalihu kretnjom; stanje je SUM; dupli source ne skida dvaput") | COVERED |
+| M09-062 | VEZA | M09 → M11 OUT kretnja za dio | MECHANIC | Isti `actionId`/izvor se ponovi | Jedan OUT i jedan part; stanje je SUM kretnji | STOCK_ALREADY_POSTED | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("utrošak dijela skida zalihu kretnjom; stanje je SUM; dupli source ne skida dvaput") | COVERED |
 | M09-063 | VEZA | M09 → M05 mjesečna `SERVICE` komponenta | OWNER | Knjiženi POSTED servisni trošak za mašinu/mjesec | Stvarni zbir osvježi komponentu; nula ne prepisuje procjenu | - | API+DB | - | NOT_IMPLEMENTED |
 | M09-064 | PRELAZ | Prag plana HOURS naspram KM | MECHANIC | Očitanje jedne jedinice je veće od radnih sati druge | Evaluacija i worker koriste jedinicu plana/mašine | MAINTENANCE_OVERDUE | API+DB | - | NOT_IMPLEMENTED |
 | M09-065 | PRELAZ | Završetak preventivnog naloga → novi rok | MECHANIC | Nalog DONE; stvarno brojilo/datum se promijenio | Pomjeriti `last_done_*`/`next_due_*` jednom iz stvarne vrijednosti | - | API+DB | - | NOT_IMPLEMENTED |
@@ -74,4 +74,4 @@
 
 ## Ograničenja dokaza
 
-Testovi označeni `COVERED` nijesu pokrenuti i ne potvrđuju prolaz. M09-001–003, role matrix, M6 nula, M5/M10 handoff proširenja i preventivni actuals/datum ostaju bez ciljanog testa.
+Testovi označeni `COVERED` nijesu pokrenuti i ne potvrđuju prolaz. M09-001–003, role matrix, M6 nula, M5/M11 handoff proširenja i preventivni actuals/datum ostaju bez ciljanog testa.
