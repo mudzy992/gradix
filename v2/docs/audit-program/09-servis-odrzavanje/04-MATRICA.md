@@ -71,6 +71,7 @@
 | M09-065 | PRELAZ | Završetak preventivnog naloga → novi rok | MECHANIC | Nalog DONE; stvarno brojilo/datum se promijenio | Pomjeriti `last_done_*`/`next_due_*` jednom iz stvarne vrijednosti | - | API+DB | - | NOT_IMPLEMENTED |
 | M09-066 | PRELAZ | Pouzdanost/satnica preko lokalne ponoći | MECHANIC | UTC datum i datum firme su različiti | Filter i satnica koriste poslovni datum firme | - | API+DB | - | NOT_IMPLEMENTED |
 | M09-067 | VEZA | M09 → M12 servisna kartica i odredišni filter | OWNER | Nalog PLANNED bez approvala; metarski plan OVERDUE | Kartica broji stvarni OPEN approval/prag i otvara isti filter | - | UI+API | - | NOT_IMPLEMENTED |
+| M09-068 | VEZA | M09 → M12: plan održavanja → `reminders.scan` | MECHANIC | Aktivni plan DUE_SOON/OVERDUE; isti ciklus i prag u ponovljenom skenu | Jedan nalog po `maintenance_plan+planned_for`; ponovni sken ne duplira poruku istog statusa; `href` vodi na nalog ili mašinu | - | API+DB | - | NOT_IMPLEMENTED |
 
 ## Ograničenja dokaza
 
