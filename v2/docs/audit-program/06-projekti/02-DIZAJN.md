@@ -1,51 +1,55 @@
-# M06 — Finansije projekta: ciljni scope dizajn
+# M06 — Projektni scope: ciljni dizajn čitanja i pisanja
 
-**Snimak:** 2026-11-27 · **Osnova:** [01-AUDIT.md](01-AUDIT.md), [specifikacija 06](../../specs/06-projekti-budzet-troskovi.md), `ODLUKE.md` (D-041), [RULES](../RULES.md).
+**Snimak:** 2026-11-27 · **Osnova:** [01-AUDIT.md](01-AUDIT.md), [specifikacija 06](../../specs/06-projekti-budzet-troskovi.md), `ODLUKE.md` D-041 i D-043, [RULES](../RULES.md).
 
-**Status:** prijedlog za vlasničku trijažu; nije odobren za kodiranje. Ovaj dizajn pokriva samo finansijski pristup i M7 `WORKDAY` vezu, ne cijeli M6.
+**Status:** prijedlog za vlasničku trijažu; nije odobren za kodiranje. Obuhvata projektni scope na M6 finansijskim readovima i pisanim rutama, te M7 `WORKDAY` vezu.
 
 ## 1. Cilj i granice
 
-Za PM sa sesijskim `PROJECTS` opsegom, svi M6 finansijski readovi moraju koristiti isti `projectIds` iz autentifikovane sesije. ID u putanji ili filteru nije ovlaštenje. M6 je vlasnik projektnog ledger prikaza; M7 je izvor obračuna rada i satnica.
+Za PROJECT_MANAGER-a sa sesijskim `PROJECTS` opsegom, projektni readovi i upisi moraju primijeniti isti `projectIds` iz autentifikovane sesije. ID iz URL-a ili tijela nije grant. D-043 izričito ograničava budžetski POST na te ID-jeve, dopunjujući D-041 o finansijskom pregledu.
 
-Ne odlučivati da li PM sa `scope=COMPANY` dobija firmni finansijski pregled. Ne odlučivati ni da li PM smije vidjeti pojedinačni `WORKDAY` iznos ili samo agregat. Oba pitanja ostaju vlasnička kapija prije promjene ugovora podataka.
+Dizajn adresira API/servisnu autorizaciju. Finansijski RLS provjerava samo tenant `company_id`, bez PROJECTS predikata; ne smije se predstavljati kao dodatna scope zaštita. Ostale M6 mutacije `projects.manage` trenutno su OWNER/ADMIN-only. M11 odobravanje ručnog troška i M1 prilozi su povezani cross-module tokovi, ne dio implementacije M06 helpera.
+
+Ne odlučivati da li PM sa `scope=COMPANY` dobija firmni finansijski pregled. Ne odlučivati ni da li PM smije vidjeti pojedinačni `WORKDAY` iznos ili samo agregat. Oba pitanja ostaju vlasnička kapija.
 
 ## 2. Uloge i pristup
 
-| Uloga/kontekst | M6 finansijski read | Granica |
+| Uloga/kontekst | Očekivanje | Granica |
 |---|---|---|
-| `OWNER`, `ADMIN`, `ACCOUNTANT` sa dozvolom | Po postojećem `projects.costs.view` ugovoru | Firma i role ostaju provjerene na serveru |
-| `PROJECT_MANAGER`, `scope=PROJECTS` | Samo projektni ID-jevi iz sesijskog `projectIds` | Drugi projekat iste firme odbiti; ne uzimati ID iz URL-a kao grant |
-| `PROJECT_MANAGER`, `scope=COMPANY` | Nerazriješeno | Sačekati odluku vlasnika; ne širiti opseg po pretpostavci |
-| `SITE_SUPERVISOR`, `WORKER`, `DRIVER`, `MACHINE_OPERATOR`, `MECHANIC` | Nema `projects.costs.view` u trenutnoj matrici | Odbiti na API granici |
-| Druga firma/neprijavljen | Nema pristupa | Tenant kontekst, autentifikacija i RLS ostaju obavezni |
+| `OWNER`, `ADMIN`, `ACCOUNTANT` sa endpoint dozvolom | Ostanak unutar firme i stvarne endpoint dozvole | Ne izmišljati grants za operacije koje nemaju role |
+| `PROJECT_MANAGER`, `scope=PROJECTS` | Finansijski GET/POST ograničiti na ID-jeve iz `ctx.projectIds` | Drugi projekat iste firme odbiti na API; URL ID nije grant |
+| `PROJECT_MANAGER`, `scope=COMPANY` | Nerazriješeno za finansijski pregled | D-043 ne odlučuje COMPANY pregled |
+| Role bez endpoint dozvole | Odbiti prije čitanja ili pisanja | `FORBIDDEN` |
+| Druga firma/neprijavljen | Bez pristupa | Tenant kontekst, autentifikacija i RLS ostaju obavezni |
 
 ## 3. API i servisni ugovor
 
-- Proslijediti `userId`, `companyId`, role, sesijski `scope` i `projectIds` u `listCostEntries`, `getBudget`, `getBoq` i `getProfitability`.
-- Za `scope=PROJECTS`, prije čitanja provjeriti da ciljni projekat pripada sesijskom skupu; za zbirne rute primijeniti isti skup u SQL-u, ne samo filtrirati na UI-u.
-- Koristiti isti server-side helper za trošak, budžet, predmjer i profitabilnost da se ID ruta ne razilaze. Zadržati tenant uslov u svakom upitu; PROJECTS provjera nije zamjena za RLS.
-- Statički pregled F5 migracije nalazi `FORCE RLS` sa `tenant_isolation` po `app.company_id`, bez uslova za dodjelu projekta. Ne tretirati postojeći RLS kao PROJECTS kontrolu; provjeriti primijenjenu DB politiku i privilegije prije odobrenja.
-- Ručni trošak već prosljeđuje scope i odbija projekat izvan `projectIds`; zadržati to ponašanje i pokriti ga zajedno sa read putanjama.
-- M6 ledger vraća `amount` za `WORKDAY`; dok vlasnik ne odluči, ne mijenjati polja/skrivanje iznosa niti zaključivati da `projects.costs.view` rješava M7 payroll pravilo.
-- PM `scope=COMPANY` nije definisan D-041; implementacija mora čekati dodatnu odluku, ne pretvoriti nepoznati scope u `COMPANY` niti ga tiho svesti na `PROJECTS`.
+- Za finansijske GET rute, predati `userId`, `companyId`, role, sesijski `scope` i `projectIds` servisima za ledger, budžet, predmjer i profitabilnost. Zbirne upite ograničiti u SQL-u, ne samo u UI-ju.
+- Za `POST /api/projects/:id/budget`, provjeriti ciljni ID prema `ctx.projectIds` prije `reviseBudget()`; odbačeni zahtjev ne smije kreirati reviziju. Vratiti stabilan scope greška-kod koji koriste drugi project-scope API-jevi.
+- Za `POST /api/costs/:id/reverse`, razriješiti projekat ledger reda, provjeriti ga prema sesijskom skupu, pa tek onda knjižiti storno. Ne vjerovati samo company+cost ID-u.
+- Ručni trošak, dodjele, iznimke i task tokovi već prosljeđuju scope; zadržati provjere u servisima i testirati da se ne zaobilaze direktnim API pozivom.
+- M6 finansijski RLS ima `FORCE RLS`/tenant politiku po `app.company_id`, bez projektne dodjele. Zadržati tenant uslov; ne tretirati RLS kao PROJECTS kontrolu.
+- Za projektne mutacije koje traže `projects.manage` (projekat, zatvaranje, faze, predmjer, aneksi, novi projekat), ne mijenjati postojeće OWNER/ADMIN grants usput. Ako se kasnije dodijele PM-u, helper mora obuhvatiti njihove pisane rute prije rollouta.
+- Uvoz projekata (`workers.manage`) i firmni šifarnik kategorija su company konfiguracijski/admin tokovi; ne zamjenjivati njihove dozvole sa projektno usmjerenim PM grantom.
+- Ne mijenjati WORKDAY polja/skrivanje iznosa prije odluke iz D-041/spec 07. `scope=COMPANY` ostaje nerazriješen.
 
-## 4. Postojeće UI površine
+## 4. UI i površine
 
 | Površina | Granica dizajna |
 |---|---|
-| `/ured/projekti/[id]` — Pregled, Troškovi, Budžet, Predmjer | Koristiti postojeće tabove i komponente; prikazivati samo serverom ovlaštene podatke |
-| `/api/projects/:id/costs`, `/budget`, `/boq`, `/profitability` | Svaka direktna ruta provjerava isti sesijski scope; skriven link nije kontrola pristupa |
-| `/api/costs/manual` | Zadržati postojeću provjeru `scope`/`projectIds` pri unosu; odvojeno od read nalaza |
-| Izvoz/profitabilnost | Provjeriti da svaka finansijska agregacija koristi isti skup projekata kao API; `WORKDAY` iznosi čekaju odluku |
+| `/ured/projekti/[id]` — pregled, troškovi, budžet, predmjer | Server vraća samo ovlaštene podatke; link/skrivanje nije kontrola |
+| `/api/projects/:id/budget` | Svaki direktni POST provjerava isti `ctx.projectIds` kao read scope |
+| `/api/costs/:id/reverse`, `/api/costs/manual` | Storno mora provjeriti projekat ciljnog reda; ručni unos zadržava postojeću kontrolu |
+| Task, assignment i override API | Zadržati postojeće sesijske scope provjere |
+| Izvoz/profitabilnost | Svaka finansijska agregacija koristi isti ovlašteni skup; WORKDAY iznosi čekaju odluku |
 
-Ne uvoditi novi ekran ili vizuelni obrazac bez `UI-ODOBRENJE`. UI test nije zamjena za API test.
+Ne uvoditi novi ekran ili obrazac bez `UI-ODOBRENJE`. UI test nije zamjena za API test.
 
 ## 5. Vlasnička pitanja i testna kapija
 
-1. PM sa `scope=COMPANY`: da li je dozvoljen pregled finansija svih projekata firme ili se traži uža politika?
-2. `WORKDAY`: smije li PM vidjeti pojedinačni iznos u ledgeru, zbir troška rada po projektu ili nijedan iznos, s obzirom na spec 07 §1.8.29?
-3. Za `scope=PROJECTS`, testirati dodijeljeni projekat i nepovezani projekat iste firme kroz svaku read rutu; drugi mora biti odbijen bez curenja iznosa.
-4. Dodati kontrole za drugu firmu, neprijavljen zahtjev i role bez `projects.costs.view`; zadržati ACCOUNTANT pregled i zabranu ručnog knjiženja.
+1. PM `scope=COMPANY`: da li je pregled finansija svih projekata dozvoljen? D-043 ne odgovara na to.
+2. `WORKDAY`: smije li PM vidjeti pojedinačni iznos, zbir po projektu ili nijedan iznos, s obzirom na spec 07 §1.8.29?
+3. Za svaku M06 finansijsku/pisanu rutu enumerisati PM na dodijeljenom i nedodijeljenom projektu, OWNER/ADMIN/ACCOUNTANT prema stvarnom permissionu, drugu firmu i neprijavljeni zahtjev; potvrditi HTTP/error code i bez nuspojave odbijanja.
+4. Dodati jedinstveni M06 integration test koji enumeriše sve finansijske/write rute; pokriti budžet POST i reverse troška, te pozitivne scope kontrole ručnog troška, taskova i dodjela.
 
 Ovaj dizajn nije odobrenje izmjene API-ja, DB/RLS, UI-ja ili payroll ugovora. Implementacija ostaje iza **`KREĆEMO U KODIRANJE: 6`**.
