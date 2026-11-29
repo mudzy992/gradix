@@ -94,6 +94,9 @@
 | M06-086 | VEZA | M7 → M6: payroll `WORKDAY` u `cost_entries` | ACCOUNTANT | Ponovni obračun istog dana | Jedan ledger red po danu; retry ne duplira | - | API+DB | v2/apps/web/src/server/payroll-period.integration.test.ts: it("trošak rada: cost_entries nastaje jednom po danu, ponovni izračun ne duplira") | COVERED |
 | M06-087 | VEZA | M5 → M6: trošak rada mašine u `cost_entries` | PROJECT_MANAGER | Mašinski log ima važeću stopu; projektna veza | Jedan knjiženi red po izvoru i projekat | - | API+DB | v2/apps/web/src/server/project-cost.integration.test.ts: it("sa stopom knjiži jednom (idempotentno po izvoru)") | COVERED |
 | M06-088 | VEZA | M11 → M6: odobreni ručni trošak u `cost_entries` | OWNER/ADMIN | PM zahtjev iznad praga; odobrenje u istoj firmi | Tek odobrenje knjiži jednom; odbijeni zahtjev nema ledger red | - | API+DB | v2/apps/web/src/server/f10-subcontract-manual.integration.test.ts: it("dvostruki ručni trošak i prag 500 KM: iznad čeka vlasnika bez knjiženja") | COVERED |
+| M06-089 | VEZA | M08 → M6: WON tender → projekat i BOQ | OWNER | Odobrena revizija i tender BOQ postoje | Vrijednost/valuta projekta iz zadnje odobrene revizije; BOQ kopira količinu i ponuđenu cijenu, bez izmišljenog troška | - | API+DB | - | NOT_IMPLEMENTED |
+| M06-090 | VEZA | M09 → M6: završetak `SERVICE_ORDER` | MECHANIC | Nalog s projektom ili bez njega; završetak uspije | Jedan ledger red; s projektom veže isti `project_id`, bez projekta ostaje `project_id=NULL` uz mašinu | - | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts:456,501 | COVERED |
+| M06-091 | VEZA | M10 → M6: dnevna BOQ količina | SITE_SUPERVISOR | `source=BOQ`, validna BOQ stavka, sync push | `quantity_executed` se uveća za poslanu količinu u istoj transakciji | - | API+DB | v2/apps/web/src/server/f9-sync.integration.test.ts:353 | COVERED |
 
 ## Klasifikacija i granice
 
