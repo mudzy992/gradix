@@ -6,3 +6,4 @@
 **Na kraju:** ažuriraj `STATE.md`, izvještaj ≤ 25 linija po §11, stani.
 **Posebno za ovu sesiju:** (npr. „M6 dodirne tačke s M3: samo `00-VEZE.md`“).
 **Ne radi:** ništa izvan ovih modula, nikakav kod, nikakvo širenje opsega.
+**Jezik:** sve piše na bosanskom (ijekavica): dokumenti, izvještaji, STATE, ODLUKE, pitanja vlasniku i ask_user pitanja i ponuđene opcije. Identifikatori, putanje i nazivi iz koda ostaju kakvi jesu.

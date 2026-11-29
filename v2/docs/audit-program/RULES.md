@@ -6,6 +6,7 @@ Ovaj fajl je jedini izvor procesnih pravila. Ako išta drugo u repou kaže supro
 - Audit **web** aplikacije: `v2/apps/web` + dijelovi `v2/packages/*` koje web koristi. Mobilni, `v1/` i infra nisu predmet.
 - **Kod ne mijenjaš.** Smiješ mijenjati samo `v2/docs/audit-program/**`, `AGENTS.md`, `v2/AGENTS.md`, `.githooks/**`. Hook to provjerava.
 - Moduli su 1–12 iz `INVENTAR.md`. Audituješ samo modul iz kartice zadatka.
+- Jezik: sve piše na bosanskom (ijekavica): dokumenti, izvještaji, STATE, ODLUKE, pitanja vlasniku i ask_user pitanja i ponuđene opcije. Identifikatori, putanje i nazivi iz koda ostaju kakvi jesu.
 
 ## 2. Šta čitaš
 - Uvijek: `RULES.md`, `INVARIJANTE.md`, `STATE.md`, `ODLUKE.md`, karticu zadatka.
