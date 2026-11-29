@@ -10,7 +10,7 @@ Specifikacija §3 je ciljni ugovor, ali M10 role nalaz F005 ostaje otvoren: kod 
 
 | Rola | Namjeravani posao prema specifikaciji | Ograničenje toka |
 |---|---|---|
-| OWNER / ADMIN | Pregled HSE, istrage/inspekcije; ADMIN može upravljati obukama. Pregled dnevnika; pravo potpisivanja nije usaglašeno. | Ne pretpostavljati da rola može potpisati dnevnik: §3 daje `diary.sign` SITE_SUPERVISOR-u, dok kod daje OWNER/ADMIN. |
+| OWNER / ADMIN | Pregled HSE i istrage; ADMIN može upravljati obukama. Spec `diary.manage` ne daje OWNER-u, a `diary.sign` samo SITE_SUPERVISOR-u; kod daje OWNER manage/sign i ADMIN sign. | Ne širiti akcije izvan potvrđene matrice; F005 ostaje otvoren. |
 | PROJECT_MANAGER | Dnevnik u dozvoljenom projektnom opsegu; HSE pregled, istraga i obuke. | Ne širiti izvan `ctx.projectIds`; `diary.manage`/HSE razlike se razriješe prije popravke F005. |
 | SITE_SUPERVISOR | Dnevnik, potpis, HSE istraga/inspekcija i upravljanje obukama. | Potpis je identitet+vrijeme+audit, ne checkbox niti kvalifikovani e-potpis. |
 | WORKER | Prijaviti incident; pregledati samo vlastite prijave i dopune u dozvoljenom scopeu. | Ne otkrivati tuđe prijave, lokacije, fotografije ni podatke povrijeđenih radnika. Kod/spec scope treba provjeriti zajedno. |
