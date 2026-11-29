@@ -25,6 +25,7 @@ Ne odlučivati da li PM sa `scope=COMPANY` dobija firmni finansijski pregled. Ne
 - Proslijediti `userId`, `companyId`, role, sesijski `scope` i `projectIds` u `listCostEntries`, `getBudget`, `getBoq` i `getProfitability`.
 - Za `scope=PROJECTS`, prije čitanja provjeriti da ciljni projekat pripada sesijskom skupu; za zbirne rute primijeniti isti skup u SQL-u, ne samo filtrirati na UI-u.
 - Koristiti isti server-side helper za trošak, budžet, predmjer i profitabilnost da se ID ruta ne razilaze. Zadržati tenant uslov u svakom upitu; PROJECTS provjera nije zamjena za RLS.
+- Statički pregled F5 migracije nalazi `FORCE RLS` sa `tenant_isolation` po `app.company_id`, bez uslova za dodjelu projekta. Ne tretirati postojeći RLS kao PROJECTS kontrolu; provjeriti primijenjenu DB politiku i privilegije prije odobrenja.
 - Ručni trošak već prosljeđuje scope i odbija projekat izvan `projectIds`; zadržati to ponašanje i pokriti ga zajedno sa read putanjama.
 - M6 ledger vraća `amount` za `WORKDAY`; dok vlasnik ne odluči, ne mijenjati polja/skrivanje iznosa niti zaključivati da `projects.costs.view` rješava M7 payroll pravilo.
 - PM `scope=COMPANY` nije definisan D-041; implementacija mora čekati dodatnu odluku, ne pretvoriti nepoznati scope u `COMPANY` niti ga tiho svesti na `PROJECTS`.
