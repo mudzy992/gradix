@@ -67,4 +67,4 @@ Redoslijed je zavisan od izvora: ispraviti status/prava u vlasničkom modulu pri
 
 ## Granica i naredni rad
 
-M1–M12 dokumenti i ukrštene veze su statički artefakti. G1 nije odobren samim pisanjem ovog fajla; kodiranje ostaje zabranjeno bez vlasnikove odluke i tačne fraze po modulu. Dodatne međumodulske testne redove za M06/M09/M10 treba dodati u njihove postojeće jedinstvene tabele, bez mijenjanja poslovnog koda.
+M1–M12 dokumenti i ukrštene veze su statički artefakti. G1 nije odobren samim pisanjem ovog fajla; kodiranje ostaje zabranjeno bez vlasnikove odluke i tačne fraze po modulu. M06-089–091, M09-068 i M10-109 sada bilježe međumodulske testne ugovore; samo M06-090/091 imaju postojeće testne ankere. Nijedan test nije pokrenut.
