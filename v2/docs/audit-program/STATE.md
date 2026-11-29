@@ -19,10 +19,12 @@
 - M1/M2/M3/M4 audit je statički; bez testova, builda, DB/RLS runtime, deploy-a ili pilota.
 
 ## U radu
-- R6 M2 → M1 → M3 → M4 je završen; konačna lint provjera zelena.
+- M5: 4 dokumenta završena; svaki staged `audit-lint` prošao. Bez testova, builda ili DB proba.
+- M5: docs 01–04 pushani; D-040 `08b3096`, 01 `4be480a`, 02 `3656e48`, 03 `78bdcbd`, 04 `a5bc6e4`; veza `d19b85d`.
 
 ## Sljedeće
-- Nema; R6 audit je završen i izvještaj je spreman.
+- R6 završno stanje: „Nema“; TASK-CARD i dalje navodi module 4–6. Neslaganje je sačuvano; novi zahtjev je M5–M7.
+- Sljedeće: M6 pa M7; statički audit, pitanja vlasniku ostaju otvorena.
 
 ## Pitanja za vlasnika
 - G0: `pilot-ready` ref/deploy i C.1 odobrenje ostaju nerazjašnjeni.
@@ -31,5 +33,8 @@
 - M3: privremeni nalazi M03-F001–F015; snapshot, shared lock, correction i receipt ACL tehnički dizajn otvoren.
 - M3: inventory dodjeljuje payroll M7, dok D-039 naziva paid-break obračun M6; owner alignment ostaje otvoren.
 - M4: nalazi M04-F001–F012 čekaju vlasničku trijažu; posebno bulk, offboarding, retencija, supervisor i PPE.
-- M5: D-040 je unesen; DB guard i veza sa servisnim nalogom još se provjeravaju.
-- M5: §1.6/24 kaže ispod praga odmah `APPROVED`; ne definiše revise, a create sada daje `OPEN`. Tražiti odluku vlasnika.
+- M5: M05-F001/F002 su statički S0 kandidati; M05-F003 S1. Testovi, DB probe i build nisu pokrenuti.
+- M5: Spec kaže ispod praga `APPROVED`; create/sync vraćaju `OPEN`. Spec ne definiše da li `revise` smije odobriti — odluka otvorena.
+- M5: Jednakost praga (`>=` u kodu; „iznad/ispod“ u specu) i ranije tačke 1–7 o susjednim rutama ostaju otvorene.
+- M6: PM finansije poštuju sesijski `PROJECTS` opseg; PM `COMPANY` i vidljivost iznosa `WORKDAY` nisu razriješeni.
+- M7: Pravilo za sedmični prekovremeni rad preko granice mjeseca nije razriješeno; ne birati bez odgovora vlasnika.
