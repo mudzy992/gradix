@@ -14,14 +14,14 @@
 | M06-006 | DOZVOLA | GET /projects/:id/profitability | PROJECT_MANAGER | PROJECTS scope; tuđi projekat iste firme u URL-u | Odbiti bez marže, EAC i iznosa | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
 | M06-007 | DOZVOLA | Vidljivost WORKDAY iznosa u ledgeru i agregatima | PROJECT_MANAGER | WORKDAY trošak postoji; pravilo vlasnika otvoreno | Očekivani prikaz odrediti prije implementacije | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-008 | UNOS | Ručno knjiženje troška | ACCOUNTANT | Uloga nema projects.costs.book | Odbiti upis | FORBIDDEN | API+DB | v2/apps/web/src/server/project-cost.integration.test.ts: it("ACCOUNTANT vidi troškove, ali ne smije knjižiti ručni trošak") | COVERED |
-| M06-009 | DOZVOLA | Tenant/RLS izolacija finansijskih readova | PROJECT_MANAGER | Druga firma; DB politike nisu provjerene | Tuđi tenant ne vraća podatke | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
+| M06-009 | DOZVOLA | Finansijski tenant RLS; cross-tenant read | PROJECT_MANAGER; druga firma; anoniman | F5 migracija: FORCE RLS po app.company_id, bez project predicate; runtime nije provjeren | Drugi tenant blokiran; isti tenant traži zaseban scope check | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-010 | DOZVOLA | PM COMPANY scope finansijskog pregleda | PROJECT_MANAGER | D-041 ne odlučuje COMPANY pravilo | Vlasnik odlučuje prije testa i implementacije | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-011 | UNOS | Ručni trošak van dodijeljenih projekata | PROJECT_MANAGER | PROJECTS scope; ciljni projekat nije dodijeljen | Odbiti prije upisa | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
 
 ## Klasifikacija
 
 - **Potvrđeno statički:** GET rutama je potrebna `projects.costs.view`; PM je u toj role dozvoli. Ručni trošak ima zasebnu scope provjeru.
-- **Privremeni nalaz:** pregledani projektni read servisi ne primaju sesijski scope; ako nema dodatne DB/RLS kontrole koja ograničava projekte unutar firme, PM može dohvatiti finansijski payload izvan `PROJECTS` dodjele. Provjeriti DB i middleware prije konačne ozbiljnosti.
+- **Privremeni nalaz:** pregledani finansijski read servisi ne primaju sesijski scope; guard provjerava role, a F5 RLS politika samo firmu. Statički kod zato ne pokazuje kontrolu PROJECTS dodjele na ovim rutama; primijenjenu DB konfiguraciju i ponašanje treba potvrditi runtime testom.
 - **Otvoreno:** PM `COMPANY` scope i WORKDAY iznosi (pojedinačno i agregatno).
 
 Testovi iznad koji su označeni COVERED nisu pokrenuti. Nema izvršenih testova, builda, DB/RLS probe ili deploya.
