@@ -17,11 +17,12 @@
 - TASK-CARD sesije 4 pushan `cda989c`; korekcije do `45c6410` pushane.
 
 ## U radu
-- M8 audit završen; sesija 4 nastavlja M9–M12 i `00-UKRSTENO.md`; poslovni kod i testovi nisu mijenjani.
+- M09: statički audit završen, F001–F009 privremeni; četiri dokumenta i međumodulske veze pushane.
+- Bez testova/builda/DB-RLS probe/deploya/pilota; poslovni kod nije mijenjan.
 
 ## Sljedeće
-- M9: početi audit; zatim M10–M12 i `00-UKRSTENO.md` po TASK-CARD.
-- Ne čekati vlasnika; otvorena pitanja ostaju zabilježena ispod.
+- Nastaviti M10–M12, zatim `00-UKRSTENO.md` po TASK-CARD.
+- M09 role/cancel/scope ostaju otvoreni dok nema vlasničkog dokaza.
 
 ## Pitanja za vlasnika
 - G0: `pilot-ready` ref/deploy i C.1 odobrenje ostaju nerazjašnjeni.
@@ -37,3 +38,4 @@
 - M7: M07-F001 S1; WEEKLY pravilo za sedmicu preko mjeseca i test ostaju otvoreni.
 - M7: M07-F002 S2; D-042 role split ima dokazni plan, ali nema dekodiranih export testova po ulozi.
 - M8: CLIENT/`partner_roles` (M11) i garancijski podsjetnik (M12) su otvoreni; F001–F004 su statički nalazi.
+- M9: F001–F003 S0, F004–F008 S1, F009 S2 privremeni; dodatne role, cancel/reject i COMPANY-scope pažnje otvoreni.
