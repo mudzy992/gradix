@@ -14,7 +14,7 @@
 - `COVERED` znači samo da anker postoji. Svi nalazi su privremeni dok se ne pribavi runtime dokaz.
 
 ## Sljedeće
-- M06 — razriješiti D-041/D-043 scope i WORKDAY iznose, pa planirati neizmijenjeni baseline; kod samo nakon `KREĆEMO U KODIRANJE: 6`.
+- G1 — vlasnički pregled [00-UKRSTENO.md](http://00-UKRSTENO.md); kod samo nakon `KREĆEMO U KODIRANJE: N`.
 
 ## Pitanja za vlasnika
 - G0: `pilot-ready` ref/deploy i C.1 odobrenje nisu nezavisno potvrđeni.
@@ -31,3 +31,4 @@
 - M10/M12: reminder call graph i primaoci HSE mjera nisu potvrđeni; drugi izvor nije isključen.
 - M11: SITE/CENTRAL/TANK scope, ACCOUNTANT cijena, partner uloge, M1 prilog i ručni multi-warehouse IN/OUT otvoreni.
 - M12: risky-projects PM/ACCOUNTANT scope, `expiring_guarantees` opseg i alternativni reminder izvori otvoreni.
+- Potvrdi da je F10 kod na grani koju pregledamo (HEAD), ili navedi granu/commit
