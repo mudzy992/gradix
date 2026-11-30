@@ -12,8 +12,7 @@
 | M12-006 | DOZVOLA | Dashboard akcije | MECHANIC | `SELF` | Vratiti vlastite naloge/servisne akcije | - | DB | v2/apps/web/src/server/data-health.integration.test.ts:82-105 | COVERED |
 | M12-007 | DOZVOLA | Dashboard akcije | WORKER | Firma korisnika | Ne vraćati akcije | - | DB | v2/apps/web/src/server/data-health.integration.test.ts:106,130 | COVERED |
 | M12-008 | DOZVOLA | Dashboard akcije | DRIVER | Firma korisnika | Ne vraćati akcije | FORBIDDEN | DB | - | NOT_IMPLEMENTED |
-| M12-009 | DOZVOLA | Dashboard akcije | MACHINE_OPERATOR | Firma korisnika | Ne vraćati akcije | FORBIDDEN | DB | - | NOT_IMPLEMENTED |
-| M12-010 | DOZVOLA | `GET /api/dashboard` | neprijavljen | Bez sesije | Odbiti prije čitanja podataka | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
+| M12-010 | DOZVOLA | GET dashboard, risky-projects i notifications list/read (spojeni M12-018, M12-044) | neprijavljen | Bez sesije | Odbiti prije čitanja podataka | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M12-011 | DOZVOLA | Lista dashboard akcija | druga firma | Firma A pod sesijom B | Ne vratiti broj ni redove firme A | - | DB | v2/apps/web/src/server/data-health.integration.test.ts:111-140 | COVERED |
 | M12-012 | PRELAZ | Count ↔ action list | PROJECT_MANAGER | `PROJECTS` p1, 101+ redova | Count i paginirana lista imaju isti opseg; bez duplikata | - | DB | v2/apps/web/src/server/data-health.integration.test.ts:111-140 | COVERED |
 | M12-013 | DOZVOLA | `expiring_guarantees` count/list | OWNER | `COMPANY` i `PROJECTS` | Potvrditi globalni prikaz; u `PROJECTS` ne otkriti druge projekte | - | API+DB | - | NOT_IMPLEMENTED |
@@ -21,19 +20,14 @@
 | M12-015 | DOZVOLA | `/api/dashboard/risky-projects` | PROJECT_MANAGER | `PROJECTS` p1; rizični red p2 | Filtrirati p2 i sakriti njegove KPI-je | - | API+DB | - | NOT_IMPLEMENTED |
 | M12-016 | DOZVOLA | `/api/dashboard/risky-projects` | ACCOUNTANT | `COMPANY`/`PROJECTS` | Pristup i finansijski opseg prema vlasničkoj odluci | - | API+DB | - | NOT_IMPLEMENTED |
 | M12-017 | DOZVOLA | `/api/dashboard/risky-projects` | WORKER | Firma korisnika | Odbiti pristup KPI-ju | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M12-018 | DOZVOLA | `/api/dashboard/risky-projects` | neprijavljen | Bez sesije | Odbiti prije upita | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M12-019 | DOZVOLA | `data_health` panel | OWNER | Firma A i B | Vratiti samo šest kategorija firme iz konteksta | - | DB | v2/apps/web/src/server/data-health.integration.test.ts:56-69 | COVERED |
 | M12-020 | DOZVOLA | `data_health` panel | ADMIN | `users.manage` | Dozvoliti OWNER/ADMIN panel | - | API | - | NOT_IMPLEMENTED |
 | M12-021 | DOZVOLA | `data_health` panel | PROJECT_MANAGER | Firma korisnika | Odbiti pregled panela | - | DB | v2/apps/web/src/server/data-health.integration.test.ts:142-148 | COVERED |
 | M12-022 | DOZVOLA | `reports.view` + `export.data` | OWNER | PDF/XLSX | Dozvoliti format i dozvole izvora | - | API | v2/apps/web/src/server/hours-export.integration.test.ts:136-166 | COVERED |
-| M12-023 | DOZVOLA | `reports.view` + `export.data` | ADMIN | PDF/XLSX | Dozvoliti prema matrici dozvola | - | API | - | NOT_IMPLEMENTED |
+| M12-023 | DOZVOLA | `reports.view` + `export.data` PDF/XLSX (spojeni M12-027) | ADMIN/ACCOUNTANT | COMPANY/PROJECTS scope prema dozvolama | Dozvoliti samo prema matrici i opsegu | - | API | - | NOT_IMPLEMENTED |
 | M12-024 | DOZVOLA | Report job kreiranje | PROJECT_MANAGER | `PROJECTS` p1 | Dozvoliti samo odabrani projekat | - | DB | v2/apps/web/src/server/report-job-read.integration.test.ts:72-89 | COVERED |
 | M12-025 | DOZVOLA | `reports.view` + `export.data` | SITE_SUPERVISOR | Firma korisnika | Odbiti izvještajni izvoz | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M12-026 | DOZVOLA | `reports.view` + `export.data` | MECHANIC | Firma korisnika | Odbiti izvještajni izvoz | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M12-027 | DOZVOLA | `reports.view` + `export.data` | ACCOUNTANT | `COMPANY`/`PROJECTS` | Dozvoliti prema matrici i opsegu | - | API | - | NOT_IMPLEMENTED |
 | M12-028 | DOZVOLA | Report job kreiranje | WORKER | Firma korisnika | Odbiti bez `export.data` | FORBIDDEN | API | v2/apps/web/src/server/report-job-read.integration.test.ts:108-114 | COVERED |
-| M12-029 | DOZVOLA | `reports.view` + `export.data` | DRIVER | Firma korisnika | Odbiti izvještajni izvoz | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M12-030 | DOZVOLA | `reports.view` + `export.data` | MACHINE_OPERATOR | Firma korisnika | Odbiti izvještajni izvoz | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M12-031 | DOZVOLA | Report job/download API | druga firma | Job firme A, sesija B | Ne vratiti status ni download link | NOT_FOUND | API+DB | v2/apps/web/src/server/report-job-read.integration.test.ts:87-89; v2/apps/web/src/server/report-job-execution.integration.test.ts:115-126 | COVERED |
 | M12-032 | PRELAZ | Report job | PROJECT_MANAGER | p1 dodijeljen pa opozvan | Worker/preuzimanje ponovo provjeravaju članstvo i dodjelu | - | DB | v2/apps/web/src/server/report-job-read.integration.test.ts:90-106; v2/apps/web/src/server/report-job-execution.integration.test.ts:138-153 | COVERED |
 | M12-033 | PRELAZ | Report job | OWNER | Adapter ne uspije | Ne postaviti `DONE`, ne izdati prilog ni success obavještenje | - | API+DB | v2/apps/web/src/server/report-job-execution.integration.test.ts:155-168 | COVERED |
@@ -47,7 +41,6 @@
 | M12-041 | DOZVOLA | Inbox i nepročitano | druga firma | Obavještenje firme A | Lista i broj nepročitanih su prazni | - | DB | v2/apps/web/src/server/notification.integration.test.ts:155-159 | COVERED |
 | M12-042 | PRELAZ | Dostava emaila | WORKER | SMTP nije konfigurisan | Email `BLOCKED_NO_PROVIDER`; in-app ne nestaje | - | API+DB | v2/apps/web/src/server/notification.integration.test.ts:161-189 | COVERED |
 | M12-043 | PRELAZ | Retencija obavještenja | OWNER | Pročitano 90 d, nepročitano 1 g, CRITICAL 2 g | Purge primjenjuje svaki rok | - | DB | v2/apps/web/src/server/notification.integration.test.ts:191-216 | COVERED |
-| M12-044 | DOZVOLA | `/api/notifications` list/read | neprijavljen | Bez sesije | Odbiti prije pristupa podacima | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M12-045 | DOZVOLA | `GET /api/search` | neprijavljen | Bez sesije | Odbiti prije baze | UNAUTHENTICATED | API | v2/apps/web/src/app/api/search/route.test.ts:21-28 | COVERED |
 | M12-046 | UNOS | `GET /api/search?q=` | OWNER | Prazan/dug/NUL upit | Odbiti prije pretrage | VALIDATION_FAILED | API | v2/apps/web/src/app/api/search/route.test.ts:28-34 | COVERED |
 | M12-047 | DOZVOLA | Globalna pretraga | PROJECT_MANAGER | `PROJECTS` p1; p2/tuđa firma | Vratiti samo dozvoljene tipove, projekat i `href` | - | DB | v2/apps/web/src/server/data-health.integration.test.ts:273-318 | COVERED |
@@ -61,3 +54,7 @@
 | M12-055 | DOZVOLA | `payroll.hours.export` | WORKER | Firma korisnika | Odbiti izvoz | FORBIDDEN | API | v2/apps/web/src/server/hours-export.integration.test.ts:203-211 | COVERED |
 | M12-056 | VEZA | Projektnog troška PDF/XLSX ↔ M6 ledger | PROJECT_MANAGER | `PROJECTS` p1 | Čitati isti `cost_entries` izvor bez širenja opsega | - | API+DB | v2/apps/web/src/server/data-health.integration.test.ts:196-212 | COVERED |
 | M12-057 | DOZVOLA | Dashboard rizika / action list | PROJECT_MANAGER | `COMPANY` sesija; dodjele p1 | Tumačiti scope globalne tender deadline kartice prema odluci | - | API+DB | - | NOT_IMPLEMENTED |
+| M12-058 | UNOS | Report job datum/filter (POST /api/report-jobs) | PROJECT_MANAGER | Nevažeći datum ili filter u zahtjevu | Odbiti prije stvaranja joba/fajla/obavijesti | VALIDATION_FAILED | API+DB | v2/apps/web/src/server/report-job-read.integration.test.ts:74-80 | COVERED |
+| M12-059 | UNOS | Report job za nedodijeljeni projekat | PROJECT_MANAGER | `PROJECTS` p1; zahtjev cilja p2 | Odbiti bez joba, parametra ili finansijskog payloada | FORBIDDEN | API+DB | v2/apps/web/src/server/report-job-read.integration.test.ts:74-89 | COVERED |
+
+Sažeti DOZVOLA ishodi zadržavaju i spojene ID-jeve: M12-009, M12-026, M12-029, M12-030.
