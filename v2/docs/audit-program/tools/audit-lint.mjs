@@ -19,6 +19,8 @@ const STAT = new Set(['COVERED', 'NOT_IMPLEMENTED', 'N/A']);
 const COLS = ['ID', 'Tip', 'Entitet/akcija', 'Rola', 'Stanje', 'Očekivano', 'Kod greške', 'Sloj', 'Test', 'Status'];
 const ALLOW = [/^v2\/docs\/audit-program\//, /^AGENTS\.md$/, /^v2\/AGENTS\.md$/, /^\.githooks\//, /^v2\/docs\/archive-rules\//, /^GRADIX-AGENT-PROMPT\.md$/];
 
+const IMPL_ALLOW = [/^v2\/apps\/web\//, /^v2\/packages\//];
+const IMPL_DENY = [/^v2\/apps\/mobile\//, /^v2\/docs\/specs\//, /^v1\//, /(^|\/)\.env(\.|$)/];
 const errs = [];
 const err = (f, m) => errs.push(`${f}: ${m}`);
 
@@ -106,7 +108,23 @@ function checkMatrix(rel, lines) {
 let files;
 if (mode === 'staged') {
   const changed = sh('git diff --cached --name-only --no-renames', ROOT).split('\n').filter(Boolean);
-  for (const f of changed) if (!ALLOW.some((r) => r.test(f))) err(f, 'izvan dozvoljenih putanja Audit moda (kod se ne mijenja)');
+  // MODE.txt: odsutan = Audit mod (kod se ne mijenja); "IMPL M06" = Etapa B za taj modul, uz vlasničku odluku u ODLUKE.md.
+  let impl = null;
+  const mp = join(ROOT, AP, 'MODE.txt');
+  if (existsSync(mp)) {
+    const m = readFileSync(mp, 'utf8').trim().match(/^IMPL (M(\d{2}))$/);
+    if (m) {
+      const odl = existsSync(join(ROOT, AP, 'ODLUKE.md')) ? readFileSync(join(ROOT, AP, 'ODLUKE.md'), 'utf8') : '';
+      const n = parseInt(m[2], 10);
+      if (new RegExp(`\\| ${m[1]} \\|.*KREĆEMO U KODIRANJE: ${n}\\b`).test(odl)) impl = m[1];
+      else err('MODE.txt', `IMPL ${m[1]} traži u ODLUKE.md red "| ${m[1]} | ... KREĆEMO U KODIRANJE: ${n}"`);
+    } else err('MODE.txt', 'nepoznat sadržaj (očekuje se prazno/odsutno ili "IMPL M06")');
+  }
+  for (const f of changed) {
+    if (ALLOW.some((r) => r.test(f))) continue;
+    if (impl && IMPL_ALLOW.some((r) => r.test(f)) && !IMPL_DENY.some((r) => r.test(f))) continue;
+    err(f, impl ? `izvan dozvoljenih putanja Etape B (${impl}): mobilni, specifikacije, v1 i .env se ne diraju` : 'izvan dozvoljenih putanja Audit moda (kod se ne mijenja)');
+  }
   const untracked = sh(`git ls-files --others --exclude-standard -- ${AP}`, ROOT).split('\n').filter(Boolean);
   for (const f of untracked) err(f, 'untracked: git add + commit (ništa ne smije ostati samo na disku)');
   files = changed.filter((f) => f.startsWith(AP + '/') && f.endsWith('.md') && !f.includes('/tools/') && existsSync(join(ROOT, f))).map((f) => join(ROOT, f));
