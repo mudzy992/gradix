@@ -14,51 +14,24 @@
 | M09-008 | PRELAZ | `IN_PROGRESS` → `WAITING_PARTS` → `IN_PROGRESS` → `DONE` | MECHANIC | Dijelovi stignu; završni iznos se izračuna | Evidentirati događaje; jedan završni ledger zapis | - | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("statusi: DONE → IN_PROGRESS je 409, WAITING_PARTS ↔ IN_PROGRESS prolazi") | COVERED |
 | M09-009 | PRELAZ | `DONE` → `IN_PROGRESS` | MECHANIC | Ponovni start završenog naloga | Odbiti bez promjene reda ili novog troška | SERVICE_ALREADY_DONE | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("statusi: DONE → IN_PROGRESS je 409, WAITING_PARTS ↔ IN_PROGRESS prolazi") | COVERED |
 | M09-010 | PRELAZ | Odbijanje OPEN approval zahtjeva → `CANCELLED` | OWNER | Razlog je validan; nalog nije DONE | Zatvoriti zahtjev i nalog uz audit | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-011 | DOZVOLA | `service.view` nalog/lista i detalj | OWNER | Ista firma; COMPANY scope | Dozvoliti čitanje po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-012 | DOZVOLA | `service.view` nalog/lista i detalj | ADMIN | Ista firma; COMPANY scope | Dozvoliti čitanje po §3 | - | API+DB | - | NOT_IMPLEMENTED |
+| M09-011 | DOZVOLA | `service.view` nalog/lista/detalj (spojeni M09-014, M09-015) | OWNER/SITE_SUPERVISOR/MECHANIC | COMPANY, dodijeljeni PROJECTS ili vlastiti SELF opseg | Dozvoliti čitanje samo u pripadajućem scopeu | - | API+DB | - | NOT_IMPLEMENTED |
 | M09-013 | DOZVOLA | `service.view` nalog/lista i detalj | PROJECT_MANAGER | Ista firma; dodijeljeni projekti | Dozvoliti samo dozvoljeni opseg | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-014 | DOZVOLA | `service.view` nalog/lista i detalj | SITE_SUPERVISOR | Ista firma; dozvoljeni projekti | Dozvoliti čitanje po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-015 | DOZVOLA | `service.view` nalog/lista i detalj | MECHANIC | Ista firma; COMPANY/SELF scope | Dozvoliti čitanje po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-016 | DOZVOLA | `service.view` nalog/lista i detalj | ACCOUNTANT | Ista firma | §3 ne navodi rolu; ne vraćati iznose dok owner ne potvrdi pristup | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
+| M09-016 | DOZVOLA | ACCOUNTANT `service.view` + `stock.view` (spojeni M09-034) | ACCOUNTANT | Ista firma; §3 ne navodi ACCOUNTANT pristup | Odbiti dok vlasnik ne potvrdi; ne vraćati naloge/cijene | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
 | M09-017 | DOZVOLA | `service.view` nalog/lista i detalj | MACHINE_OPERATOR | Ista firma | Ne dozvoliti service.view po §3; maintenance ruta ima zaseban equipment.view red | FORBIDDEN | API | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("MACHINE_OPERATOR ne vidi servisne naloge (403 na listi)") | COVERED |
 | M09-018 | DOZVOLA | `service.view` nalog/lista i detalj | DRIVER | Ista firma | Odbiti čitanje | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-019 | DOZVOLA | `service.view` nalog/lista i detalj | WORKER | Ista firma | Odbiti čitanje | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M09-020 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | OWNER | Ista firma; važeći nalog | Dozvoliti manage po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-021 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | ADMIN | Ista firma; važeći nalog | Dozvoliti manage po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-022 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | PROJECT_MANAGER | Ista firma | §3 ne navodi rolu; deny dok owner ne potvrdi dodatni write | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
+| M09-022 | DOZVOLA | Dodatni writes `service.manage` + `stock.manage` (spojeni M09-041) | PROJECT_MANAGER; SITE_SUPERVISOR | Ista firma; §3 ne navodi ovu rolu za tu akciju | Odbiti dok vlasnik ne potvrdi dodatno pravo upisa | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
 | M09-023 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | SITE_SUPERVISOR | Ista firma | Odbiti upravljanje nalogom | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M09-024 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | MECHANIC | Ista firma; nalog u važećem stanju | Dozvoliti manage po §3; bez approve prava | - | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("statusi: DONE → IN_PROGRESS je 409, WAITING_PARTS ↔ IN_PROGRESS prolazi") | COVERED |
-| M09-025 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | ACCOUNTANT | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-026 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | MACHINE_OPERATOR | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-027 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | DRIVER | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-028 | DOZVOLA | `service.manage` create/PATCH/start/finish/parts | WORKER | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-029 | DOZVOLA | `stock.view` artikli, kretnje i jedinična cijena | OWNER | Ista firma | Dozvoliti pregled po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-030 | DOZVOLA | `stock.view` artikli, kretnje i jedinična cijena | ADMIN | Ista firma | Dozvoliti pregled po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-031 | DOZVOLA | `stock.view` artikli, kretnje i jedinična cijena | PROJECT_MANAGER | Ista firma; dozvoljeni projekti | Dozvoliti pregled po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-032 | DOZVOLA | `stock.view` artikli, kretnje i jedinična cijena | SITE_SUPERVISOR | Ista firma | Dozvoliti pregled po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-033 | DOZVOLA | `stock.view` artikli, kretnje i jedinična cijena | MECHANIC | Ista firma | Dozvoliti pregled po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-034 | DOZVOLA | `stock.view` artikli, kretnje i jedinična cijena | ACCOUNTANT | Ista firma | §3 ne navodi rolu; ne vraćati cijenu dok owner ne potvrdi pristup | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
+| M09-025 | DOZVOLA | Writes `service.manage` + `stock.manage` (spojeni M09-040) | ACCOUNTANT; PROJECT_MANAGER | Ista firma; rola nema pravo na upis | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
+| M09-029 | DOZVOLA | `stock.view` artikli/kretnje/cijene (spojeni M09-031) | OWNER/PROJECT_MANAGER | COMPANY ili dozvoljeni projekti | Dozvoliti pregled u pripadajućem scopeu | - | API+DB | - | NOT_IMPLEMENTED |
 | M09-035 | DOZVOLA | `stock.view` artikli i kretnje | MACHINE_OPERATOR | Ista firma | Odbiti pregled | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-036 | DOZVOLA | `stock.view` artikli i kretnje | DRIVER | Ista firma | Odbiti pregled | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-037 | DOZVOLA | `stock.view` artikli i kretnje | WORKER | Ista firma | Odbiti pregled | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M09-038 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | OWNER | Ista firma | Dozvoliti manage po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-039 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | ADMIN | Ista firma | Dozvoliti manage po §3 | - | API+DB | - | NOT_IMPLEMENTED |
-| M09-040 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | PROJECT_MANAGER | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-041 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | SITE_SUPERVISOR | Ista firma | §3 ne navodi rolu; deny dok owner ne potvrdi dodatni write | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
 | M09-042 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | MECHANIC | Ista firma | Dozvoliti manage po §3 | - | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("utrošak dijela skida zalihu kretnjom; stanje je SUM; dupli source ne skida dvaput") | COVERED |
-| M09-043 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | ACCOUNTANT | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-044 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | MACHINE_OPERATOR | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-045 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | DRIVER | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-046 | DOZVOLA | `stock.manage` artikli, kretnje, nivoi i popis | WORKER | Ista firma | Odbiti upis | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M09-047 | DOZVOLA | `service.approve` zahtjev za servisni nalog | OWNER | Ista firma; OPEN zahtjev | Dozvoliti odluku uz audit | - | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("predračun iznad praga traži odobrenje i blokira početak; bez role je 403") | COVERED |
 | M09-048 | DOZVOLA | `service.approve` zahtjev za servisni nalog | ADMIN | Ista firma; OPEN zahtjev | Dozvoliti odluku uz audit | - | API+DB | - | NOT_IMPLEMENTED |
 | M09-049 | DOZVOLA | `service.approve` zahtjev za servisni nalog | PROJECT_MANAGER | Ista firma; OPEN zahtjev | Odbiti odobrenje | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-050 | DOZVOLA | `service.approve` zahtjev za servisni nalog | SITE_SUPERVISOR | Ista firma; OPEN zahtjev | Odbiti odobrenje | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M09-051 | DOZVOLA | `service.approve` zahtjev za servisni nalog | MECHANIC | Ista firma; OPEN zahtjev | Odbiti samoodobravanje | FORBIDDEN | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("predračun iznad praga traži odobrenje i blokira početak; bez role je 403") | COVERED |
-| M09-052 | DOZVOLA | `service.approve` zahtjev za servisni nalog | ACCOUNTANT | Ista firma; OPEN zahtjev | Odbiti odobrenje | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-053 | DOZVOLA | `service.approve` zahtjev za servisni nalog | MACHINE_OPERATOR | Ista firma; OPEN zahtjev | Odbiti odobrenje | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-054 | DOZVOLA | `service.approve` zahtjev za servisni nalog | DRIVER | Ista firma; OPEN zahtjev | Odbiti odobrenje | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M09-055 | DOZVOLA | `service.approve` zahtjev za servisni nalog | WORKER | Ista firma; OPEN zahtjev | Odbiti odobrenje | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M09-056 | DOZVOLA | GET održavanje/pouzdanost po `equipment.view` | MACHINE_OPERATOR | Ista firma; mašina u opsegu | §3 dopušta equipment.view; ruta trenutno traži service.view | - | API+DB | - | NOT_IMPLEMENTED |
 | M09-057 | DOZVOLA | Lista naloga, artikala i planova firme A | OWNER; druga firma | Sesija je firme B | Ne vratiti redove, iznose ni ID-jeve firme A | NOT_FOUND | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("firma B ne vidi naloge, zalihe ni planove firme A") | COVERED |
 | M09-058 | DOZVOLA | M09 GET/POST/PATCH bez sesije | neprijavljen | Nema valjanog session cookie-ja | Odbiti prije servisa i DB side-effecta | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
@@ -72,6 +45,13 @@
 | M09-066 | PRELAZ | Pouzdanost/satnica preko lokalne ponoći | MECHANIC | UTC datum i datum firme su različiti | Filter i satnica koriste poslovni datum firme | - | API+DB | - | NOT_IMPLEMENTED |
 | M09-067 | VEZA | M09 → M12 servisna kartica i odredišni filter | OWNER | Nalog PLANNED bez approvala; metarski plan OVERDUE | Kartica broji stvarni OPEN approval/prag i otvara isti filter | - | UI+API | - | NOT_IMPLEMENTED |
 | M09-068 | VEZA | M09 → M12: plan održavanja → `reminders.scan` | MECHANIC | Aktivni plan DUE_SOON/OVERDUE; isti ciklus i prag u ponovljenom skenu | Jedan nalog po `maintenance_plan+planned_for`; ponovni sken ne duplira poruku istog statusa; `href` vodi na nalog ili mašinu | - | API+DB | - | NOT_IMPLEMENTED |
+
+| M09-069 | UNOS | POST predračuna vrijednosti ≤0 (F002) | MECHANIC | Parsabilan iznos je nula ili negativan | Odbiti prije naloga i approval requesta; ne pretvarati u besplatni nalog | PLANNED_COST_INVALID | API+DB | - | NOT_IMPLEMENTED |
+| M09-070 | UNOS | Odbijanje servisnog zahtjeva bez validnog razloga | OWNER | OPEN zahtjev; razlog prazan ili kraći od 10 znakova | Odbiti bez CANCELLED statusa i bez audit/ledger side-effecta | REASON_TOO_SHORT | API+DB | - | NOT_IMPLEMENTED |
+| M09-071 | UNOS | Otkazivanje završenog servisnog naloga | MECHANIC | Nalog je DONE; CANCELLED je zabranjen prelaz | Odbiti i sačuvati DONE, događaje i trošak | SERVICE_ALREADY_DONE | API+DB | - | NOT_IMPLEMENTED |
+| M09-072 | UNOS | Vanjski predračun iznad praga bez ponude | MECHANIC | EXTERNAL nalog iznad praga; `external_quote_cents` nedostaje | Ne započeti servis niti promijeniti approval status | EXTERNAL_QUOTE_REQUIRED | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts: it("vanjski servis iznad praga bez ponude ne počinje (EXTERNAL_QUOTE_REQUIRED)") | COVERED |
+
+Sažeti DOZVOLA ishodi zadržavaju i spojene ID-jeve: M09-012, M09-019, M09-021, M09-026, M09-027, M09-028, M09-030, M09-032, M09-033, M09-036, M09-037, M09-039, M09-043, M09-044, M09-045, M09-046, M09-050, M09-052, M09-053, M09-054, M09-055.
 
 ## Ograničenja dokaza
 

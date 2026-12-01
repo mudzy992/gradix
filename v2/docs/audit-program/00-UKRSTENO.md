@@ -1,70 +1,110 @@
 # 00 — Ukršteni pregled modula 1–12
 
-**Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Svrha:** objediniti granice, konflikte i redoslijed verifikacije iz sesije 4. Ovo nije novi audit pojedinačnih modula niti odobrenje za kodiranje.
+**Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Pregledani ref:** `e7a37910a9c0a651d3d77a059592d755330b399c`. **Namjena:** G1 vlasnički pregled granica, S0/S1 i predloženog redoslijeda; ovo nije odobrenje za kodiranje.
 
-**Dokazni status:** svi navedeni nalazi su statički i privremeni. Testovi, app lint, typecheck, build, DB/RLS probe, deploy i pilot nisu pokrenuti. `origin/pilot-ready` nije pronađen; njegov sadržaj i deploy nisu pretpostavljeni. U ovom radu nije mijenjan poslovni kod.
+**Dokazni status:** nalazi su privremeni i statički. Testovi, app lint, typecheck, build, DB/RLS probe, deploy i pilot nisu pokrenuti. `origin/pilot-ready` nije pronađen; njegov sadržaj/deploy se ne pretpostavlja. Poslovni kod nije mijenjan.
 
-## Sažetak po modulu
+## Registar vlasnik → potrošači → mehanizam
 
-| Modul | Trenutni auditni status | Glavna međumodulska zavisnost |
+| Vlasnik podataka | Potrošači | FK / ledger / notify / blokada |
 |---|---|---|
-| M01 | `01-F001–F004` S1; `F005–F013` S2. Statički; detalji u [01-AUDIT](01-firme-korisnici-role-audit/01-AUDIT.md). | Identitet, membership, sesije, audit i zajednički attachment pristup su sigurnosna osnova svih web modula; D-008 dijeli M1 događaj od M12 dostave. |
-| M02 | `02-F001–F010` S1/S2; S0 nije potvrđen. [01-AUDIT](02-obaveze-s-rokom/01-AUDIT.md). | Obaveze/rokovi hrane M4, M8, M10 i M12; blokade i priloge ne duplicirati u potrošačima. |
-| M03 | `M03-F001` S0; `F002–F015` S1/S2. [01-AUDIT](03-radno-vrijeme-sync/01-AUDIT.md). | Workday/sync su izvor sati za M6/M7; resolver za M10/M5 mora ostati tipiziran, M3 drži zajednički lifecycle. |
-| M04 | `M04-F001,F004–F007,F009` S1; `F002,F003,F008,F010–F012` S2. [01-AUDIT](04-radnici/01-AUDIT.md). | Worker identitet, historija i status hrane M2 obaveze, M5 usage, M7 payroll i M10 prisustvo. |
-| M05 | `M05-F001–F002` S0; `F003` S1. [01-AUDIT](05-mehanizacija/01-AUDIT.md). | D-040 fault approval je kapija prije M9 service ordera; fuel/tank stanje se dijeli s M11 skladištem. |
-| M06 | `M06-F001` S0. [01-AUDIT](06-projekti/01-AUDIT.md). | Jedini `cost_entries` ledger i budžet su cilj M5/M7/M8/M9/M10/M11 writers i izvor M12 read modela. |
-| M07 | `M07-F001` S1; `F002` S2. [01-AUDIT](07-obracun-sati/01-AUDIT.md). | M3/M4 sati i satnice hrane payroll; `WORKDAY` se knjiži u M6, a izvoz reguliše D-042. |
-| M08 | `M08-F001–F003` S0; `F004` S1. [01-AUDIT](08-tenderi/01-AUDIT.md). | Cijena/revizija i M6 konverzija moraju koristiti istu odobrenu vrijednost; rokovi/garancije hrane M2/M12. |
-| M09 | `M09-F001–F003` S0; `F004–F008` S1; `F009` S2. [01-AUDIT](09-servis-odrzavanje/01-AUDIT.md). | Potroši M5 fault/meter, M11 stock; jedan završeni nalog piše M6 trošak, a maintenance signali idu u M12. |
-| M10 | `M10-F001–F010,F012` S1; `F011` S2. [01-AUDIT](10-dnevnik-hse/01-AUDIT.md). | Dnevnik/HSE koristi M1 attachments, M2 `HSE_REPORT`, M3/M5/M6 podatke; M12 je reminder/delivery granica. |
-| M11 | `M11-F001–F002` S1; `F003–F005` S2. [01-AUDIT](11-skladiste-nabavka-podizvodjaci/01-AUDIT.md). | Više skladišta proširuje M9 ledger, dijeli M5 `TANK`, a troškovi ulaze u M6 i signali u M12. |
-| M12 | `M12-F001` S1; `F002–F003` S2. [01-AUDIT](12-dashboard-izvjestaji-obavjestenja/01-AUDIT.md). | Dashboard/izvještaji/reminder su downstream projekcije; ne smiju mijenjati ledger ili zamijeniti izvorne module. |
+| M01 identitet/role/sesije | M02–M12 | FK tenanta/članstva; RBAC i opseg se provjeravaju na svakoj API kapiji. |
+| M01 prilozi | M02/M08/M10/M11 | FK priloga/entiteta + tenant/opseg + READY provjera; ACCESS audit, bez direktnog object key-a. |
+| M02 obaveze/iznimke | M4/M5/M8/M10/M12 | FK subjekta; `canUseEntity()` blokada na svakoj zaštićenoj akciji; podsjetnik → `notify()`. |
+| M03 workday/sync | M6/M7/M10 | FK workday/entry; idempotentno knjiženje izvora u M6 ledger; tipizirani konflikt/razrješenje. |
+| M04 radnik/dodjele | M2/M3/M5/M7/M10/M11 | FK radnika/projekta + historija važenja; bez kopiranja identiteta ili spiska radnika. |
+| M05 mašina/fault/fuel | M9/M11/M6/M12 | FK kvara i APPROVED blokada prije M9; kretnje/iznosi imaju jedan izvorni ledger. |
+| M06 projekat/budžet/ledger | M3/M5/M7/M8/M9/M10/M11/M12 | FK projekta; jedan `cost_entries` ledger s idempotentnim izvorom; M12 samo čita. |
+| M07 payroll | M6/M12 | M7 posjeduje obračun; M6 prima WORKDAY trošak; izvoz se provjerava prema ulozi. |
+| M08 tender/revizija/garancija | M2/M6/M11/M12 | FK tendera/revizije; samo odobrena revizija ide u M6; podsjetnik preko M12 `notify()`. |
+| M09 servis/održavanje | M5/M6/M11/M12 | FK odobrenog kvara; SERVICE_ORDER→M6 ledger jednom; dijelovi→M11 kretnja; podsjetnik `notify()`. |
+| M10 dnevnik/HSE | M2/M3/M6/M12 | FK HSE_REPORT/diary/BOQ; tipizirani M3 konflikt; BOQ quantity u M6; podsjetnik preko `notify()`. |
+| M11 skladište/nabavka/podizvođači | M5/M6/M8/M9/M12 | Stanje je SUM stock ledger; FK dokumenta/partnera; odobreni trošak→M6; podsjetnik→M12. |
+| M12 izvještaji/obavijesti | Svi proizvođači | Proizvođači zovu `notify()` uz dedupe; M12 posjeduje delivery/outbox, dashboard je projekcija samo za čitanje. |
 
-Brojevi i težine su prepisani iz trenutnih audit dokumenata; nisu runtime procjena niti potvrda da je greška iskorištena u produkciji.
+## Jedinstveni registar nalaza S0/S1
 
-## Zajednički obrasci i konflikti
+Sve težine su privremene, prepisane iz vlasničkih `01-AUDIT.md`; S2 nisu u ovom registru. Ujednačeno: prava uloga šira od specifikacije ostaju S1 (M09-F004, M10-F005); zaobilaženje odobrenja alternativnom rutom je S0 (M05-F001, M05-F002, M08-F002, M08-F003, M09-F003), kao i pogrešno knjiženje stvarnog iznosa (M09-F001, M09-F002).
 
-| Obrazac | Ukršteni dokaz | Kapija prije implementacije |
-|---|---|---|
-| Finansijski opseg i iznosi | M06-F001 (PM čitanje, budžet i storno); M12-F001 (rizični KPI bez `PROJECTS`); M11-F002 i M08-F001 (računovođin pristup cijeni/iznosima); M07-F002 (export payload). | Razriješiti D-041/D-043/D-042 i M9/M11 role ugovor; testirati response body, list/detail i write denial po stvarnoj roli i projektu. DB tenant RLS nije projektni scope. |
-| Approval status i potrošač | D-040/M05-F001/F002: `revise` i M9 nalog ne smiju zaobići fault approval. M08-F001–F003: tender predaja, promjena cijene i M6 konverzija moraju biti vezani za istu odobrenu reviziju. M09-F001–F003: stvarni/negativni/stari procijenjeni trošak utiče na M6 ledger. | Prvo dokazati crveni baseline i transakcijske side-effecte; zatim ispraviti izvorni status i downstream writer u koordinisanim API+DB testovima. |
-| Jedini ledger i poslovni datum | M3/M7 trošak rada, M5 mašinski/fuel trošak, M8 konverzija, M9 service order, M10 BOQ i M11 nabavka/situacije upisuju ili referenciraju M6. M09-F001–F003 su direktna novčana opasnost; M09-F008 i M07-F001 mogu mijenjati datum/period. | M6 ostaje vlasnik ledger/storno; svaka izvorna transakcija mora biti idempotentna, sa tačnim datumom firme i bez duplog ili procijenjenog iznosa. M12 samo čita iste brojeve. |
-| Workday → payroll → project cost | D-039 ostavlja paid-break obračun u M6, a inventar payroll/pay-correction u M7. M03-F013/F015 utiču na correction/WORK-vs-BREAK; M07-F001 na sedmični prijelaz mjeseca; M06-F001 na projektni scope. | Uskladiti vlasništvo M3/M6/M7 i čuvati izvorni satni zapis, payroll izračun i project-ledger correction kao odvojene tragove. |
-| Attachment i pravni dokaz | M1 je zajednički storage/access; M2-F004/F005, M10-F002/F004, M11-F004 i M8 tender dokumenti koriste ga kroz različite entitete. | Ne prihvatati ID kao dokaz pripadnosti. Potvrditi entity/tenant/scope, lifecycle, review i ACCESS audit; M10 `HSE_REPORT.requires_attachment` mora se uskladiti s M2/specom prije zakonskog gate-a. |
-| Skladište, kvar i gorivo | M9 owns original SUM `stock_movements`; M11 dodaje warehouses/counts, a `TANK` dijeli F5 `fuel_tanks`/`fuel_entries`. M05-F001/F002 blokiraju odobrenje kvara prije M9 naloga. | Jedan stock/fuel izvor, potvrđena SITE/CENTRAL/TANK scope pravila i atomarni transfer/count; nema paralelnog salda ni M9 naloga za neodobren kvar. |
-| Obaveze, HSE/tender i obavještenja | M2 obaveze su source; M8 tender checklist/garancije i M10 HSE mjere su drugi izvori. M12-F003: pregledani `reminders.scan` čita obaveze/održavanje, ne HSE mjere/tender checklist garancije. M2-F008 direktni notification writer se sukobljava s `notify()` invariantom i D-008. | Zatvoriti scheduler→query→recipient→`notify()`→delivery/retry, dedupe i resolution za svaki potvrđeni izvor. Registracija worker posla nije dokaz produkcijske dostave. |
-| Partner uloge | M11 `partner_roles` konzumiraju tenderi M8 i servis/nabavka; M08 partner aktivnost/kind provjere nisu potpuno jednake kroz create/PATCH. | Primarna `kind` i dodatne role su odvojene; potvrditi CLIENT/VENDOR/SUBCONTRACTOR ugovor prije promjene M8/M11 formi. |
+Predloženi redoslijed: `P1` zatvoriti opseg/uloge/odobrenje/ledger kapije; `P2` popraviti zajednički identitet, blokade i izvorni lifecycle; `P3` domenske obračune i upisne putanje; `P4` KPI/PDF/UI projekcije tek nakon izvora.
 
-Detaljnije veze i putanje su u [`00-VEZE.md`](00-VEZE.md); pojedinačni scope/finding opisi ostaju u vlasničkom `01-AUDIT.md` i `04-MATRICA.md`, ne kopiraju se kao novi nalazi u susjedne module.
+| ID | Težina | Modul | Kratak opis | Redoslijed |
+|---|---|---|---|---|
+| 01-F001 | S1 | M01 | Platform servis koristi administratorski DB principal umjesto runtime naloga s najmanjim potrebnim ovlastima. | P1 |
+| 01-F002 | S1 | M01 | Ulazni podaci onboarding UI-ja ne odgovaraju ugovoru ni tipu odgovora. | P2 |
+| 01-F003 | S1 | M01 | Platform login izdaje sesiju prije obaveznog TOTP-a. | P1 |
+| 01-F004 | S1 | M01 | Passkey tenant login zaobilazi TOTP kapiju. | P1 |
+| 02-F001 | S1 | M02 | Naslijeđena iznimka bez odobrenja može zaobići mašinsku blokadu. | P1 |
+| 02-F002 | S1 | M02 | Dodjela i predaja tendera ne koriste zajedničku kapiju za blokade. | P1 |
+| 02-F003 | S1 | M02 | Opći tok pregleda i osjetljivog priloga nije proveden. | P2 |
+| 02-F004 | S1 | M02 | ACCESS audit i purge priloga ne prate ugovor. | P2 |
+| 02-F006 | S1 | M02 | Grupna obnova i uvoz dopuštaju djelimičnu primjenu. | P2 |
+| M03-F001 | S0 | M03 | Sedmično čitanje/odluka nema istu kapiju uloga∩opseg kao pregled. | P1 |
+| M03-F002 | S1 | M03 | Grupna potvrda može prihvatiti DRAFT dan uz drugačiju provjeru prije upisa. | P2 |
+| M03-F003 | S1 | M03 | Timer pause/finish može zatvoriti OPEN segment starog dana. | P2 |
+| M03-F004 | S1 | M03 | Klijentsko vrijeme prolazi bez propisane ±5 min provjere. | P3 |
+| M03-F005 | S1 | M03 | Upozorenje dodjele i sync flag ne prate izabrani projekat/model čitanja. | P3 |
+| M03-F006 | S1 | M03 | Sedmičnoj odluci nedostaju snimak/historija; lock može ostaviti SUBMITTED dan. | P2 |
+| M03-F007 | S1 | M03 | Model čitanja ne dijeli intervale na ponoći/granici sedmice. | P3 |
+| M03-F008 | S1 | M03 | Greška preklapanja u bazi vraća se kao generički INTERNAL. | P3 |
+| M03-F009 | S1 | M03 | Sync konflikt nema tipizirani M3 entity i razrješenje. | P2 |
+| M03-F012 | S1 | M03 | Timer pause/finish retry nema trajni zapis za idempotentnost. | P2 |
+| M03-F013 | S1 | M03 | setDayKind mijenja završeni WORK bez vezane cost correction. | P2 |
+| M03-F015 | S1 | M03 | Dnevni/sedmični zbir broji BREAK kao WORK. | P3 |
+| M04-F001 | S1 | M04 | Lista radnika ne primjenjuje opseg aktera/sesije. | P1 |
+| M04-F004 | S1 | M04 | Grupna izmjena radnika dopušta djelimičan uspjeh mimo specifikacije. | P2 |
+| M04-F005 | S1 | M04 | Pri isključenju radnika izmjena dodjele može pasti na DB guardu. | P2 |
+| M04-F006 | S1 | M04 | Putanja `keepUserAccount` ne opoziva članstvo/sesije. | P1 |
+| M04-F007 | S1 | M04 | Čišćenje priloga nema rezervni slučaj za deaktiviranog radnika ni fizičko brisanje. | P2 |
+| M04-F009 | S1 | M04 | Obaveze/uvoz radnika ne izvode odgovornog korisnika nadzornika. | P2 |
+| M05-F001 | S0 | M05 | `revise` kvara može direktno odobriti kvar iznad praga. | P1 |
+| M05-F002 | S0 | M05 | M9 nalog može nastati iz OPEN kvara mimo approval toka. | P1 |
+| M05-F003 | S1 | M05 | Kvar ispod praga ostaje OPEN umjesto automatskog APPROVED. | P2 |
+| M06-F001 | S0 | M06 | PM PROJECTS opseg se zaobilazi na finansijskom read/budget/storno putu. | P1 |
+| M07-F001 | S1 | M07 | Prva djelimična WEEKLY sedmica resetuje mjesečni obračunski zbir. | P3 |
+| M08-F001 | S0 | M08 | BOQ GET vraća ACCOUNTANT-u internu kalkulaciju/trošak. | P1 |
+| M08-F002 | S0 | M08 | Tender se može predati bez odobrenja važeće revizije. | P1 |
+| M08-F003 | S0 | M08 | PM PATCH cijene zaobilazi reviziju i price.approve. | P1 |
+| M08-F004 | S1 | M08 | Neuspješan PATCH statusa ipak može sačuvati ranija polja. | P2 |
+| M09-F001 | S0 | M09 | Stvarni trošak nula u M6 ledgeru se zamijeni procjenom. | P1 |
+| M09-F002 | S0 | M09 | Nevažeći/negativni predračun se snimi kao nula bez approvala. | P1 |
+| M09-F003 | S0 | M09 | PATCH procjene ostavlja zastarjeli OPEN approval koji otključava početak rada. | P1 |
+| M09-F004 | S1 | M09 | Prava uloga za service/stock akcije šira su od specifikacije. | P1 |
+| M09-F005 | S1 | M09 | POSTED stvarni troškovi servisa ne ažuriraju mjesečnu SERVICE komponentu. | P3 |
+| M09-F006 | S1 | M09 | HOURS i KM planovi porede isto generičko brojilo. | P3 |
+| M09-F007 | S1 | M09 | DONE preventivni nalog ne pomjera naredni plan. | P3 |
+| M09-F008 | S1 | M09 | Pouzdanost/satnica/ledger datum ignoriše firmni timezone. | P3 |
+| M10-F001 | S1 | M10 | Konflikt dnevnika nema tipizirani entity, M10 razrješenje ni obostranu obavijest. | P2 |
+| M10-F002 | S1 | M10 | Prilog dnevnika/inspekcije nema puni registar/preuzimanje. | P2 |
+| M10-F003 | S1 | M10 | PDF nema umanjene fotografije, kvarove i zastoje. | P4 |
+| M10-F004 | S1 | M10 | HSE_REPORT attachment policy se ne slaže sa M2 review gateom. | P2 |
+| M10-F005 | S1 | M10 | Dodijeljena prava za HSE/dnevnik odstupaju od specifikacije. | P1 |
+| M10-F006 | S1 | M10 | authority_reported_at nema write/audit putanju. | P2 |
+| M10-F007 | S1 | M10 | HSE mjere/zabrana se otkazuju/podižu bez audit zapisa. | P2 |
+| M10-F008 | S1 | M10 | HSE KPI koristi DONE-only imenilac umjesto ukupnih mjera. | P4 |
+| M10-F009 | S1 | M10 | HAUL količina prima proizvoljan unos bez `haulId` reference. | P2 |
+| M10-F010 | S1 | M10 | Brisanje bez tombstone/version dopušta da zastarjeli sync vrati podatak. | P2 |
+| M11-F001 | S1 | M11 | Warehouse API ne provodi PROJECTS opseg. | P1 |
+| M11-F002 | S1 | M11 | ACCOUNTANT vidi stock unit-cost podatke mimo definisanog prava. | P1 |
+| M12-F001 | S1 | M12 | `risky-projects` vraća KPI/iznose nedodijeljenih projekata. | P1 |
 
-## Nerazriješene odluke koje mijenjaju pristup, novac ili obavezu
+## Top 10 međumodulskih rizika
 
-- **D-041/D-043 (M06):** PM finansijski `COMPANY` pregled i `WORKDAY` iznosi su otvoreni; D-043 dopušta samo određeni POST za PM `PROJECTS`, ne rješava sve read/write/storno putanje.
-- **D-042 (M07):** puni izvoz s iznosima pripada OWNER/ADMIN/ACCOUNTANT; PM/SITE mogu izvoziti sate bez iznosa/satnica. M07-F002 pokazuje da se trenutni payload ne razdvaja po roli.
-- **D-040 (M05/M09):** `APPROVED` fault je preduslov service ordera; ne dozvoliti `revise` ili direktnom create-u da postane prečica.
-- **M08/M09 cijene:** vlasnički approval trenutne tender revizije, predračun/nalog i actual-cost nula moraju biti definisani prije novčane promjene.
-- **M10/M02:** obaveznost priloga za `HSE_REPORT`, authority report datum, HSE role i compliance KPI imenilac nisu potvrđeni u runtime-u.
-- **M11:** SITE naspram CENTRAL/TANK project scope, ACCOUNTANT `stock.view`/jedinična cijena, partner polja/uloge, M1 prilog i ručni multi-warehouse IN/OUT ostaju otvoreni.
-- **M12:** PM/ACCOUNTANT scope za `risky-projects`, firmni ili projektni `expiring_guarantees` i kompletni HSE/tender reminder call graph ostaju otvoreni.
-- **UI:** D-001 je preferencija za Pregled, nije odobrenje izmjene `/pregled`; novi vizuelni obrazac traži `UI-ODOBRENJE`.
+1. PROJECTS/finansijski opseg može otkriti ili mijenjati tuđe projektne podatke — M06-F001, M08-F001, M11-F001, M11-F002, M12-F001.
+2. Odobrenje se zaobilazi drugom rutom od kvara do tendera/servisa — M05-F001, M05-F002, M08-F002, M08-F003, M09-F003.
+3. Nula stvarnog troška ili nevažeća procjena daje pogrešan M6 ledger iznos — M09-F001, M09-F002.
+4. TOTP nije obavezna kapija za platform/passkey prijavu — 01-F003, 01-F004.
+5. Obaveza/istek ne blokira sve zaštićene dodjele/predaje tendera — 02-F001, 02-F002.
+6. Sedmično čitanje/odluka M3 i grupna potvrda mogu kršiti opseg/spremnost — M03-F001, M03-F002, M03-F006.
+7. Isključenje radnika može ostaviti članstvo/sesije ili nezatvorene dodjele — M04-F005, M04-F006.
+8. Prilogu mogu nedostajati ACCESS/brisanje/registar i pravni dokaz — 02-F004, M04-F007, M10-F002.
+9. Offline brisanje/retry i tipizirani konflikt mogu izgubiti ili vratiti podatak — M03-F009, M03-F012, M10-F001, M10-F010.
+10. Datum, period ili WORK/BREAK pogrešno mijenja obračun/servis/HSE rezultat — M03-F007, M03-F015, M07-F001, M09-F008, M10-F006.
 
-Nepoznate namjere su zabilježene; ne zaključivati ih iz koda ili testnog ankera. Prema TASK-CARD-u ne pitati vlasnika dok otvoreno pitanje može ostati u `STATE.md`; za promjenu pristupa, novca ili zakonske obaveze odgovor se traži prije te konkretne implementacije.
+## Etapa B i G1
 
-## Predloženi redoslijed realizacije i dokazivanja
+**Etapa B:** tokom implementacije zamijeniti svaki `path:line` anker naslovom odgovarajućeg `it()` bloka. Anker ili `COVERED` ne znači da je test pokrenut/prošao.
 
-| Faza | Redoslijed | Zatvaranje faze |
-|---|---|---|
-| G0 — baseline | Potvrditi ciljnu granu/release, migration ledger, RLS/grants i worker raspored; `pilot-ready` ostaje nepotvrđen. | Tačan ref i izolovana testna baza; bez produkcijskog zaključka. |
-| G1 — vlasničke odluke | Razriješiti gornje role/scope/approval/retention/podatke i zapisati ID-jeve u `ODLUKE.md`. | Nema promjene koda bez potrebne odluke i fraze **`KREĆEMO U KODIRANJE: <modul>`**. |
-| P1 — S0 status/scope kapije | U testovima prvo pokriti M03-F001, M05-F001/F002→M09 handoff, M06-F001, M08-F001–F003→M6 konverziju i M09-F001–F003 ledger/approval. | API+DB bez side-effecta pri odbijanju; dopušten slučaj ostavlja jedan tačan izvorni/ledger red. |
-| P2 — shared data/access | M1/M2 session/attachment/approval granice; M3/M4 worker/sync reference; M5/M6/M7 opseg i satni/finansijski podaci. | Tenant i `PROJECTS` testovi odvojeni; update/revoke ne širi staru dozvolu ili snapshot. |
-| P3 — domain writers | M8/M9/M10/M11 transakcije i veze: tender revizija, service actuals, HSE dokaz, stock/fuel i nabavni/ručni trošak. | Izvor, historija, idempotency, audit i rollback provjereni; susjedni owner testira svoj ugovor. |
-| P4 — projections/delivery | Nakon izvora, M12 dashboard/count/list, reports/jobs/export i podsjetnici; zatim UI/E2E po roli. | Projekcijski brojevi jednaki izvorima; revoked scope ne može preuzeti stari fajl; recipient/dedupe provjereni. |
-| P5 — release | Pokrenuti ciljane integration/domain/UI testove, tenant SQL i DB/RLS probes, migration preflight, audit lint, typecheck, build i CI. Onda tek pilot. | Sačuvati komande, ishode, SHA/DB ref i pilot nalaze. Ni `COVERED` ni lint ne znače test prolaz. |
+**Sljedeće:** vlasnički pregled ovog registra i detaljnih odluka; bez vlasničke fraze `KREĆEMO U KODIRANJE: N` nema promjene poslovnog koda.
 
-Redoslijed je zavisan od izvora: ispraviti status/prava u vlasničkom modulu prije potrošača, a ledger/reference testirati prije dashboarda i izvještaja. Ne miješati M05/M06/M08/M09 nalaze niti zatvarati ih kroz drugi modul.
-
-## Granica i naredni rad
-
-M1–M12 dokumenti i ukrštene veze su statički artefakti. G1 nije odobren samim pisanjem ovog fajla; kodiranje ostaje zabranjeno bez vlasnikove odluke i tačne fraze po modulu. M06-089–091, M09-068 i M10-109 sada bilježe međumodulske testne ugovore; samo M06-090/091 imaju postojeće testne ankere. Nijedan test nije pokrenut.
+Detaljni cross-module konflikti, otvorene odluke i fazni plan iz ranijeg pregleda sačuvani su u [00-UKRSTENO-DODATAK.md](00-UKRSTENO-DODATAK.md); modul-vlasnički dokazi su u odgovarajućim `01-AUDIT.md` i `04-MATRICA.md`.

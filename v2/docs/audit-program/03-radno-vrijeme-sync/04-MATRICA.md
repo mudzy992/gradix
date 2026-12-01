@@ -34,6 +34,10 @@
 | M03-026 | PRELAZ | Week lock sa SUBMITTED danom | OWNER, ADMIN, PROJECT_MANAGER | Barem jedan dan nije potvrđen | Odluka/lock se odbija | VALIDATION | API+DB | - | NOT_IMPLEMENTED |
 | M03-027 | PRELAZ | Sync workday/week gate parity | WORKER / sync actor | Week je APPROVED ili LOCKED | Isti typed gate kao work_entry; nema approval/cost write | CONFLICT | API+DB | - | NOT_IMPLEMENTED |
 | M03-028 | PRELAZ | Workday entity conflict bez entry linka | OWNER, ADMIN, PROJECT_MANAGER, SITE_SUPERVISOR | OPEN conflict nema `work_entry_id` | Confirm ga ipak vidi | VALIDATION | API+DB | - | NOT_IMPLEMENTED |
+| M03-029 | UNOS | Pause/finish pogrešnog workday segmenta (F003) | WORKER | Zahtjev cilja jučerašnji OPEN segment preko današnjeg zahtjeva | Odbiti bez zatvaranja ili izmjene tuđeg datuma/segmenta | CONFLICT | API+DB | - | NOT_IMPLEMENTED |
+| M03-030 | UNOS | Bulk confirm s DRAFT danom (F002) | SITE_SUPERVISOR | Jedan dan u batchu je DRAFT ili ima OPEN gate | Odbiti cijeli batch; nijedan dan niti ledger red se ne mijenja | VALIDATION_FAILED | API+DB | - | NOT_IMPLEMENTED |
+| M03-031 | UNOS | TIMER retry s istim `localId`, drugim payloadom/actionom (F012) | WORKER | Ključ je već vezan za drugi događaj/datum | Vratiti conflict bez drugog segmenta ili promjene | CONFLICT | API+DB | - | NOT_IMPLEMENTED |
+| M03-032 | UNOS | `setDayKind` nakon završenog WORK-a (F013) | OWNER/ADMIN | Postoji WORK; correction record nije dostavljen | Odbiti prepis izvora; zahtijevati auditiranu correction/ledger korekciju | CONFLICT | API+DB | - | NOT_IMPLEMENTED |
 
 ## Ograničenja dokaza
 

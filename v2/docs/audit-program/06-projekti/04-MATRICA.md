@@ -19,73 +19,53 @@
 | M06-011 | UNOS | POST /api/costs/manual | PROJECT_MANAGER | PROJECTS; ciljni ID izvan `ctx.projectIds` | Servis/API odbija prije knjiženja | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
 | M06-012 | DOZVOLA | POST /api/costs/manual | PROJECT_MANAGER | PROJECTS; ciljni ID u `ctx.projectIds` | Knjiženje prema dozvoli i validaciji | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-013 | DOZVOLA | POST /api/costs/manual | OWNER/ADMIN | Ista firma; projekat aktivan | Dozvoliti prema `projects.costs.book` | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-014 | DOZVOLA | POST /api/costs/manual | SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.costs.book` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
+| M06-014 | DOZVOLA | POST /api/costs/manual + /api/costs/:id/reverse (spojeni M06-027, M06-028) | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Ista firma; nema `projects.costs.book` | Odbiti svaki upis bez promjene ledgera | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-015 | DOZVOLA | POST /api/costs/manual | PROJECT_MANAGER; druga firma | ID projekta pripada firmi izvan sesije | Bez pristupa / upisa | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-016 | DOZVOLA | POST /api/costs/manual | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
+| M06-016 | DOZVOLA | Neautentificirani pozivi: trošak/budžet/storno/projekat/dodjela/iznimka/task/import/kategorije; spojeni M06-023, M06-030, M06-037, M06-044, M06-051, M06-057, M06-064, M06-070, M06-075, M06-080 | neprijavljen | Nema valjane sesije | Odbiti prije čitanja ili upisa | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-017 | DOZVOLA | POST /api/projects/:id/budget | PROJECT_MANAGER | PROJECTS; ID je u `ctx.projectIds` | Dozvoliti reviziju prema D-043 | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-018 | UNOS | POST /api/projects/:id/budget | PROJECT_MANAGER | PROJECTS; ruta šalje samo user/company/roles; `reviseBudget()` provjerava permission+firmu. RLS je tenant-only, bez project scopea | **API odbija prije upisa revizije**; DB/RLS ne daje PROJECTS zaštitu | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
 | M06-019 | DOZVOLA | POST /api/projects/:id/budget | OWNER/ADMIN | Ista firma; `projects.budget.manage` | Dozvoliti novu reviziju | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-020 | DOZVOLA | POST /api/projects/:id/budget | ACCOUNTANT | Nema `projects.budget.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M06-021 | DOZVOLA | POST /api/projects/:id/budget | SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.budget.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
+| M06-020 | DOZVOLA | POST /api/projects/:id/budget (spojeni M06-021) | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nema `projects.budget.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-022 | DOZVOLA | POST /api/projects/:id/budget | PROJECT_MANAGER; druga firma | ID projekta pripada firmi izvan sesije | Bez budžetskog payloada/revizije | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-023 | DOZVOLA | POST /api/projects/:id/budget | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
-| M06-024 | DOZVOLA | POST /api/costs/:id/reverse | PROJECT_MANAGER | PROJECTS; ledger red na dodijeljenom projektu | Dozvoliti validno storno | - | API+DB | - | NOT_IMPLEMENTED |
+| M06-024 | DOZVOLA | POST /api/costs/:id/reverse (spojeni M06-026) | PROJECT_MANAGER u dodjeli; OWNER/ADMIN u firmi | Projekat otvoren; efektivno `projects.costs.book` | Dozvoliti validno storno | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-025 | UNOS | POST /api/costs/:id/reverse | PROJECT_MANAGER | PROJECTS; red na nedodijeljenom projektu; ruta ne šalje scope | **API odbija prije storna**; RLS nema project scope | FORBIDDEN | API+DB | - | NOT_IMPLEMENTED |
-| M06-026 | DOZVOLA | POST /api/costs/:id/reverse | OWNER/ADMIN | Ista firma; `projects.costs.book` | Dozvoliti validno storno | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-027 | DOZVOLA | POST /api/costs/:id/reverse | ACCOUNTANT | Nema `projects.costs.book` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M06-028 | DOZVOLA | POST /api/costs/:id/reverse | SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.costs.book` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-029 | DOZVOLA | POST /api/costs/:id/reverse | PROJECT_MANAGER; druga firma | Trošak ID pripada firmi izvan sesije | Bez storna | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-030 | DOZVOLA | POST /api/costs/:id/reverse | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-031 | DOZVOLA | `projects.manage` writes: POST /projects; PATCH /projects/:id; close/reopen; faze/dependencies/progress/source; BOQ; amendments; POST tasks; PATCH task sadržaj | PROJECT_MANAGER | PROJECTS; ciljni projekat dodijeljen | Odbiti jer PM nema `projects.manage` | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-032 | DOZVOLA | Iste `projects.manage` writes | PROJECT_MANAGER | PROJECTS; ciljni projekat nije dodijeljen | Odbiti po ulozi prije scopea | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-033 | DOZVOLA | Iste `projects.manage` writes | OWNER/ADMIN | Ista firma; stvarna dozvola | Dozvoliti uz validaciju/stanje rute | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-034 | DOZVOLA | Iste `projects.manage` writes | ACCOUNTANT | Nema `projects.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M06-035 | DOZVOLA | Iste `projects.manage` writes | SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
+| M06-034 | DOZVOLA | Sve `projects.manage` writes (spojeni M06-035) | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-036 | DOZVOLA | Iste `projects.manage` writes, putanja s ID-em | OWNER/ADMIN; druga firma | Projektni ID izvan firme u sesiji; create nema strani target ID | Bez izmjene tuđeg projekta | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-037 | DOZVOLA | Iste `projects.manage` writes | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-038 | DOZVOLA | POST /projects/:id/assignments; PATCH /assignments/:assignmentId | PROJECT_MANAGER | PROJECTS; dodijeljeni projekat | Dozvoliti prema `projects.assign`/ciljnoj dodjeli | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-039 | DOZVOLA | Iste assignment writes | PROJECT_MANAGER | PROJECTS; nedodijeljeni projekat | Odbiti; create vraća scope FORBIDDEN, change skriva cilj kao NOT_FOUND | FORBIDDEN/NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
 | M06-040 | DOZVOLA | Iste assignment writes | OWNER/ADMIN | Ista firma; `projects.assign` | Dozvoliti validan cilj | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-041 | DOZVOLA | Iste assignment writes | ACCOUNTANT | Nema `projects.assign` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M06-042 | DOZVOLA | Iste assignment writes | SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.assign` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
+| M06-041 | DOZVOLA | POST /projects/:id/assignments + PATCH /assignments/:id (spojeni M06-042) | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.assign` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-043 | DOZVOLA | Iste assignment writes | PROJECT_MANAGER; druga firma | Projektni ID izvan firme iz sesije | Bez dodjele/izmjene | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-044 | DOZVOLA | Iste assignment writes | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-045 | DOZVOLA | POST /projects/:id/override-requests | PROJECT_MANAGER | PROJECTS; dodijeljeni projekat/obaveza | Dozvoliti zahtjev; PM ne odobrava | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-046 | DOZVOLA | Isti POST zahtjeva za iznimku | PROJECT_MANAGER | PROJECTS; nedodijeljeni projekat | Odbiti prije zahtjeva | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
 | M06-047 | DOZVOLA | POST /projects/:id/override-requests | OWNER/ADMIN | Ista firma; `projects.assign` | Dozvoliti validan zahtjev | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-048 | DOZVOLA | POST /projects/:id/override-requests | ACCOUNTANT | Nema `projects.assign` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M06-049 | DOZVOLA | POST /projects/:id/override-requests | SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.assign` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
+| M06-048 | DOZVOLA | POST /projects/:id/override-requests (spojeni M06-049) | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.assign` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-050 | DOZVOLA | POST /projects/:id/override-requests | PROJECT_MANAGER; druga firma | Projekat/obaveza izvan firme iz sesije | Bez zahtjeva | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-051 | DOZVOLA | POST /projects/:id/override-requests | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-052 | DOZVOLA | POST /override-requests/:requestId | PROJECT_MANAGER | Dodijeljen ili nedodijeljen projekat | Odbiti; PM ne odobrava iznimku | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-053 | DOZVOLA | POST /override-requests/:requestId | OWNER/ADMIN | Ista firma; zahtjev i projekat postoje | Dozvoliti prema `projects.override` i stanju | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-054 | DOZVOLA | POST /override-requests/:requestId | ACCOUNTANT | Nema `projects.override` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
-| M06-055 | DOZVOLA | POST /override-requests/:requestId | SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.override` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
+| M06-054 | DOZVOLA | POST /override-requests/:id odluka (spojeni M06-055) | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.override` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-056 | DOZVOLA | POST /override-requests/:requestId | OWNER/ADMIN; druga firma | ID zahtjeva nije u firmi iz sesije | Bez odobrenja | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-057 | DOZVOLA | POST /override-requests/:requestId | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-058 | DOZVOLA | PATCH /tasks/:id sa samo `status` | PROJECT_MANAGER | PROJECTS; zadatak na dodijeljenom projektu | Dozvoliti statusnu izmjenu | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-059 | DOZVOLA | Isti PATCH statusa | PROJECT_MANAGER | PROJECTS; zadatak izvan dodjele | Odbiti bez izmjene | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
 | M06-060 | DOZVOLA | PATCH /tasks/:id sa samo `status` | SITE_SUPERVISOR | PROJECTS; dodijeljeni/nedodijeljeni projekat | Dodijeljeni prolazi; drugi se odbija | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
 | M06-061 | DOZVOLA | Isti PATCH statusa | OWNER/ADMIN | Ista firma; `tasks.update_status` | Dozvoliti prema validaciji | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-062 | DOZVOLA | Isti PATCH statusa | ACCOUNTANT/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `tasks.update_status` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-063 | DOZVOLA | PATCH /tasks/:id sa statusom | PROJECT_MANAGER; druga firma | Task ID nije u firmi iz sesije | Bez izmjene | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-064 | DOZVOLA | PATCH /tasks/:id sa statusom | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-065 | DOZVOLA | POST /tasks/:id/comments | PROJECT_MANAGER | PROJECTS; zadatak na dodijeljenom projektu | Dozvoliti komentar | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-066 | DOZVOLA | Isti POST komentara | PROJECT_MANAGER | PROJECTS; zadatak izvan dodjele | Odbiti bez komentara | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
+| M06-066 | DOZVOLA | POST /tasks/:id/comments (spojeni M06-068) | PROJECT_MANAGER ili `projects.view` rola | Zadatak van sesijskog scopea | Odbiti bez komentara | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
 | M06-067 | DOZVOLA | POST /tasks/:id/comments | OWNER/ADMIN/ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | `projects.view`; zadatak u njihovom scopeu | Dozvoliti append-only komentar | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-068 | DOZVOLA | Isti POST komentara | Iste role iz `projects.view` | Zadatak izvan sesijskog scopea | Odbiti bez komentara | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
 | M06-069 | DOZVOLA | POST /tasks/:id/comments | PROJECT_MANAGER; druga firma | Task ID nije u firmi iz sesije | Bez komentara | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-070 | DOZVOLA | POST /tasks/:id/comments | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-071 | DOZVOLA | POST /imports/apply `kind=projects` | PROJECT_MANAGER | Firmni import; nema ciljnog ID-a/projektne scope provjere; nema `workers.manage` | Odbiti po dozvoli | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-072 | DOZVOLA | Isti project import | OWNER/ADMIN | Firma iz sesije; `workers.manage` | Dozvoliti validne redove u toj firmi | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-073 | DOZVOLA | Isti project import | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `workers.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
+| M06-073 | DOZVOLA | Project import + POST cost-categories (spojeni M06-078) | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nedostaju `workers.manage` ili `projects.costs.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-074 | DOZVOLA | Isti project import | OWNER/ADMIN; druga firma | Uvoz se veže za firmu iz sesije, ne za firmu iz fajla | Ne mijenjati drugu firmu | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-075 | DOZVOLA | Isti project import | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-076 | DOZVOLA | POST /api/cost-categories | PROJECT_MANAGER | Firmni šifarnik; nema ciljnog projekta, scope nije primjenjiv | Dozvoliti prema `projects.costs.manage` | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-077 | DOZVOLA | Isti POST šifarnika | OWNER/ADMIN | Firma iz sesije; `projects.costs.manage` | Dozvoliti validnu konfiguraciju | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-078 | DOZVOLA | Isti POST šifarnika | ACCOUNTANT/SITE_SUPERVISOR/WORKER/DRIVER/MACHINE_OPERATOR/MECHANIC | Nemaju `projects.costs.manage` | Odbiti | FORBIDDEN | API | - | NOT_IMPLEMENTED |
 | M06-079 | DOZVOLA | POST šifarnika, izmjena po ID-u | PROJECT_MANAGER; druga firma | ID kategorije nije u firmi iz sesije | Bez izmjene tuđe kategorije | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
-| M06-080 | DOZVOLA | POST /api/cost-categories | neprijavljen | Nema validne sesije | Odbiti | UNAUTHENTICATED | API | - | NOT_IMPLEMENTED |
 | M06-081 | PRELAZ | POST /projects/:id/close: ACTIVE → FINISHED | OWNER/ADMIN | Ista firma; checklist ispunjen; ima troškova | Zatvoriti uz snapshot i zadržati ledger | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-082 | PRELAZ | POST /projects/:id/reopen: FINISHED → ACTIVE | OWNER/ADMIN | Razlog ≥10 znakova; zatvoren projekat | Ponovo otvoriti, auditirati razlog i omogućiti korektivno storno | - | API+DB | v2/apps/web/src/server/project-close-storno.integration.test.ts: it("ponovno otvaranje traži razlog ≥10 znakova, upisuje audit i vraća storno") | COVERED |
 | M06-083 | PRELAZ | POST /projects/:id/budget: revizija n → n+1 | OWNER/ADMIN | Aktivni projekat; nova revizija; prethodna ostaje neizmijenjena | Dodati append-only reviziju | - | API+DB | - | NOT_IMPLEMENTED |
@@ -97,6 +77,10 @@
 | M06-089 | VEZA | M08 → M6: WON tender → projekat i BOQ | OWNER | Odobrena revizija i tender BOQ postoje | Vrijednost/valuta projekta iz zadnje odobrene revizije; BOQ kopira količinu i ponuđenu cijenu, bez izmišljenog troška | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-090 | VEZA | M09 → M6: završetak `SERVICE_ORDER` | MECHANIC | Nalog s projektom ili bez njega; završetak uspije | Jedan ledger red; s projektom veže isti `project_id`, bez projekta ostaje `project_id=NULL` uz mašinu | - | API+DB | v2/apps/web/src/server/f8-service-orders.integration.test.ts:456,501 | COVERED |
 | M06-091 | VEZA | M10 → M6: dnevna BOQ količina | SITE_SUPERVISOR | `source=BOQ`, validna BOQ stavka, sync push | `quantity_executed` se uveća za poslanu količinu u istoj transakciji | - | API+DB | v2/apps/web/src/server/f9-sync.integration.test.ts:353 | COVERED |
+| M06-092 | UNOS | POST /api/costs/:id/reverse, razlog <10 znakova | PROJECT_MANAGER/OWNER/ADMIN | Razlog prazan ili kraći od 10 znakova | Odbiti prije promjene originala ili kreiranja storno reda | COST_REVERSAL_REASON_REQUIRED | API+DB | - | NOT_IMPLEMENTED |
+| M06-093 | UNOS | Storno sa zamjenskim iznosom ≤0 | PROJECT_MANAGER/OWNER/ADMIN | `replacement.amount` je nula ili negativan | Odbiti bez REVERSED statusa ili novog ledger reda | INPUT | API+DB | - | NOT_IMPLEMENTED |
+| M06-094 | UNOS | POST /api/costs/manual, nedostaje/nevažeća kategorija | OWNER/ADMIN/PROJECT_MANAGER | Kategorija nije aktivna u firmi | Odbiti prije approval requesta i knjiženja | CATEGORY | API+DB | - | NOT_IMPLEMENTED |
+| M06-095 | UNOS | POST /api/costs/manual, prilog nije READY/pripadajući | OWNER/ADMIN/PROJECT_MANAGER | Prilog ne postoji, nije spreman ili je drugog projekta | Odbiti prije requesta/veze; ne otkriti tuđi prilog | ATTACHMENT | API+DB | - | NOT_IMPLEMENTED |
 
 ## Klasifikacija i granice
 
