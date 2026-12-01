@@ -14,7 +14,7 @@
 - `COVERED` znači samo da anker postoji. Svi nalazi su privremeni dok se ne pribavi runtime dokaz.
 
 ## Sljedeće
-- G1 — vlasnički pregled [00-UKRSTENO.md](http://00-UKRSTENO.md); kod samo nakon `KREĆEMO U KODIRANJE: N`.
+- G1 — vlasnički pregled [00-UKRSTENO.md](00-UKRSTENO.md); kod samo nakon `KREĆEMO U KODIRANJE: N`.
 
 ## Pitanja za vlasnika
 - G0: `pilot-ready` ref/deploy i C.1 odobrenje nisu nezavisno potvrđeni.
