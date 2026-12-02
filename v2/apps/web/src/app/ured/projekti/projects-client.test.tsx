@@ -124,6 +124,18 @@ afterEach(() => {
 });
 
 describe("projekti", () => {
+  it("prikaže smisleno prazno stanje kada sesijski opseg vrati praznu listu", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ success: true, data: { projects: [] } }),
+    })));
+    render(<ProjectsClient canManage={false} canAssign={false} canOverride={false} />);
+
+    expect(await screen.findByText("Nema projekata")).toBeInTheDocument();
+    expect(screen.getByText("Nijedan projekat nije dodijeljen vašem opsegu. Obratite se administratoru ako očekujete pristup."))
+      .toBeInTheDocument();
+  });
+
   it("izvoz prati stanje i rizičnost", async () => {
     mockApi(); const {container}=render(<ProjectsClient canManage canAssign canOverride canSeeMoney canExport />);
     await screen.findByText("Dionica Visoko–Kiseljak");

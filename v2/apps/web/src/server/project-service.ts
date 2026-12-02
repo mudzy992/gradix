@@ -27,6 +27,7 @@ import {
   type Scope,
 } from "@gradix/domain";
 import { writeAudit } from "./audit";
+import { isProjectInScope, scopedProjectIds } from "./project-scope";
 import { obligationRecordAllowed, obligationScope, obligationTargetAllowed } from "./obligation-scope";
 import { can } from "./permissions";
 import type { Actor } from "./rbac-service";
@@ -60,6 +61,11 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
 
 /** Kontekst aktera: `scope` i `projectIds` dolaze iz sesije (R3), ne iz zahtjeva. */
 export type ProjectActor = Actor & { scope: Scope; projectIds: string[] | null };
+
+function projectIdsForActor(actor: ProjectActor): readonly string[] | null {
+  if (actor.scope === "PROJECTS") return scopedProjectIds(actor);
+  return visibleProjectIds({ userId: actor.userId, scope: actor.scope, projectIds: actor.projectIds ?? [] });
+}
 
 export type ProjectRow = {
   id: string;
@@ -250,7 +256,7 @@ export async function listProjects(
         ),
       );
     } else {
-      const ids = visibleProjectIds({ userId: actor.userId, scope: actor.scope, projectIds: actor.projectIds ?? [] });
+      const ids = projectIdsForActor(actor);
       // `null` = bez filtera (COMPANY); prazan niz = „nijedan projekat“ — uslov BEZ
       // parametara, pa prazan opseg vraća praznu listu, a ne grešku 500.
       if (ids !== null) {
@@ -288,7 +294,10 @@ export async function getProject(
     if (!row) return { code: "NOT_FOUND", message: "Projekat nije pronađen." } as ServiceError;
 
     // Tuđi projekat u ISTOJ firmi: 403, ne 404. Čovjek sa opsegom mora znati da projekat postoji.
-    const ids = visibleProjectIds({ userId: actor.userId, scope: actor.scope, projectIds: actor.projectIds ?? [] });
+    if (actor.scope === "PROJECTS" && !isProjectInScope(actor, projectId)) {
+      return { code: "FORBIDDEN", message: "Nisi dodijeljen ovom projektu." } as ServiceError;
+    }
+    const ids = actor.scope === "PROJECTS" ? null : projectIdsForActor(actor);
     if (ids !== null && !ids.includes(projectId)) {
       return { code: "FORBIDDEN", message: "Nisi dodijeljen ovom projektu." } as ServiceError;
     }
@@ -602,7 +611,7 @@ export async function createAssignment(
 
   return withCompany(pool, companyId, async (client) => {
     // Opseg: na tuđi projekat se ne dodaje niko.
-    const ids = visibleProjectIds({ userId: actor.userId, scope: actor.scope, projectIds: actor.projectIds ?? [] });
+    const ids = projectIdsForActor(actor);
     if (ids !== null && !ids.includes(projectId)) {
       return { code: "FORBIDDEN", message: "Nisi dodijeljen ovom projektu." } as ServiceError;
     }
@@ -1337,7 +1346,7 @@ export async function listOverrideRequests(
     if (projectId) conditions.push(cond("r.project_id = $", projectId));
 
     // Opseg: zahtjevi se vide samo za projekte koje osoba vidi.
-    const ids = visibleProjectIds({ userId: actor.userId, scope: actor.scope, projectIds: actor.projectIds ?? [] });
+    const ids = projectIdsForActor(actor);
     if (actor.scope === "PROJECTS" && ids !== null) {
       if (ids.length === 0) return [];
       conditions.push(cond("r.project_id = ANY($::text[])", ids));

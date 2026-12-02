@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import type { Scope } from "@gradix/domain";
+import { isProjectInScope, projectScopePredicate } from "./project-scope";
 import type { can } from "./permissions";
 
 /** The scope comes exclusively from the authenticated session, never from query parameters. */
@@ -15,8 +16,7 @@ export type TaskActor = {
 export function taskScope(actor: TaskActor, params: unknown[], alias = "t"): string {
   if (actor.scope === "COMPANY") return "TRUE";
   if (actor.scope === "PROJECTS") {
-    params.push(actor.projectIds ?? []);
-    return `${alias}.project_id = ANY($${params.length}::text[])`;
+    return projectScopePredicate(actor, params, `${alias}.project_id`);
   }
   params.push(actor.userId);
   const user = `$${params.length}`;
@@ -25,7 +25,7 @@ export function taskScope(actor: TaskActor, params: unknown[], alias = "t"): str
 }
 
 export function allowedTaskProject(actor: TaskActor, projectId: string | null): boolean {
-  return actor.scope === "COMPANY" || (actor.scope === "PROJECTS" && projectId !== null && (actor.projectIds ?? []).includes(projectId));
+  return actor.scope === "COMPANY" || (actor.scope === "PROJECTS" && isProjectInScope(actor, projectId));
 }
 
 /** A phase is only valid on its own project, including when a task is moved. */

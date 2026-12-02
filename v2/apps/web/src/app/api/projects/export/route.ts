@@ -20,7 +20,12 @@ export async function GET(request:NextRequest):Promise<Response> {
     if (risk === "1" && !money) return fail("FORBIDDEN","Nemate pravo pregleda finansijskih pokazatelja.");
     const pool=await getVerifiedPool();
     const projects=await listProjects(pool,auth.ctx.companyId,{userId:auth.ctx.userId,roles:auth.ctx.roles,scope:auth.ctx.scope,projectIds:auth.ctx.projectIds},{includeInactive:true});
-    const summaries=await projectFinancialSummaries(pool,auth.ctx.companyId,projects.map(row=>row.id));
+    const summaries=await projectFinancialSummaries(
+      pool,
+      auth.ctx.companyId,
+      projects.map(row=>row.id),
+      {scope:auth.ctx.scope,projectIds:auth.ctx.projectIds},
+    );
     const rows=filterProjects(projects,status,risk === "1",Object.fromEntries(summaries));
     if (rows.length>1000) return fail("CONFLICT","Izvoz je prevelik; suzite filtere na najviše 1000 redova.");
     const header=["Kod","Projekat","Stanje","Napredak %",...(money ? ["Marža"] : []),"Lokacija","Radnici","Mašine","Isteklo","Uskoro ističe"];

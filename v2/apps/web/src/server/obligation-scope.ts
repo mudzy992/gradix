@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import type { Scope } from "@gradix/domain";
+import { isProjectInScope } from "./project-scope";
 
 /** Session-derived scope; never accept these values from request bodies. */
 export type ObligationActor = { userId: string; roles: readonly string[]; scope: Scope; projectIds: readonly string[] | null };
@@ -46,6 +47,7 @@ export async function obligationTargetAllowed(client: PoolClient, companyId: str
     return Boolean(worker.rowCount);
   }
   if (actor.scope !== "PROJECTS") return false;
+  if (target.projectId && !isProjectInScope(actor, target.projectId)) return false;
   // Session projectIds are an upper bound, not proof that the assignment still exists.
   const mine = await client.query<{project_id:string}>(`SELECT pa.project_id FROM public.project_assignments pa
     JOIN public.workers w ON w.company_id=pa.company_id AND w.id=pa.worker_id

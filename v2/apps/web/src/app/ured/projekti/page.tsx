@@ -53,6 +53,7 @@ export default async function ProjectsPage({
     pool,
     toCompanyId(auth.ctx.companyId),
     projects.map((project) => project.id),
+    { scope: auth.ctx.scope ?? "COMPANY", projectIds: auth.ctx.projectIds ?? null },
   );
   const financials: Record<string, ProjectFinancialSummary> = {};
   for (const [id, summary] of summaries) financials[id] = summary;

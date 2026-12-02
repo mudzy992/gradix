@@ -80,6 +80,13 @@ afterEach(() => {
 });
 
 describe("troškovi projekta — ledger", () => {
+  it("prikaže prazno stanje bez rušenja kada sesijski opseg ukloni sve troškove", async () => {
+    mockApi([]);
+    render(<ProjectCosts projectId="prj_1" canManage={false} canBook={false} />);
+
+    expect(await screen.findByText("Nema troškova")).toBeInTheDocument();
+  });
+
   it("PENDING red nema iznos nego „bez cijene“, i vidi se odvojeno od zbroja", async () => {
     mockApi();
     render(<ProjectCosts projectId="prj_1" canManage />);

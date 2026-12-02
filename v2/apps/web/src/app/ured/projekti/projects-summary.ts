@@ -7,7 +7,13 @@
  */
 import type { Pool, PoolClient } from "pg";
 import { withCompany, type CompanyId } from "@gradix/db";
-import { isCurrency, toAmountString, type Currency } from "@gradix/domain";
+import { isCurrency, toAmountString, type Currency, type Scope } from "@gradix/domain";
+import { projectScopePredicate, type ProjectScopeActor } from "@/server/project-scope";
+
+type ProjectSummaryActor = ProjectScopeActor & {
+  scope: Scope;
+  projectIds: readonly string[] | null;
+};
 
 export type ProjectFinancialSummary = {
   project_id: string;
@@ -25,9 +31,10 @@ export async function projectFinancialSummaries(
   pool: Pool,
   companyId: CompanyId,
   projectIds: string[],
+  actor?: ProjectSummaryActor,
 ): Promise<Map<string, ProjectFinancialSummary>> {
   return withCompany(pool, companyId, async client => {
-    const details = await projectFinancialSummariesWithClient(client, companyId, projectIds);
+    const details = await projectFinancialSummariesWithClient(client, companyId, projectIds, actor);
     return new Map([...details].map(([id, d]) => [id, {
       project_id:d.project_id, margin:d.margin, margin_pct:d.margin_pct, progress_pct:d.progress_pct,
       budget_used_pct:d.budget_used_pct, pending_cost_count:d.pending_cost_count, risky:d.risky,
@@ -36,8 +43,15 @@ export async function projectFinancialSummaries(
 }
 
 /** Reuses exactly the project list financial definitions within an existing tenant transaction. */
-export async function projectFinancialSummariesWithClient(client: PoolClient, companyId: string, projectIds: readonly string[]) {
+export async function projectFinancialSummariesWithClient(
+  client: PoolClient,
+  companyId: string,
+  projectIds: readonly string[],
+  actor?: ProjectSummaryActor,
+) {
     if (projectIds.length === 0) return new Map<string, ProjectFinancialDetail>();
+    const params: unknown[] = [companyId, projectIds];
+    const scopePredicate = actor ? projectScopePredicate(actor, params, "p.id") : "TRUE";
     const rows = await client.query<{
       id: string;
       code: string;
@@ -70,8 +84,8 @@ export async function projectFinancialSummariesWithClient(client: PoolClient, co
                 WHERE ph.company_id = p.company_id AND ph.project_id = p.id
                   AND ph.status <> 'CANCELLED') AS progress
          FROM public.projects p
-        WHERE p.company_id = $1 AND p.id = ANY($2::text[])`,
-      [companyId, projectIds],
+        WHERE p.company_id = $1 AND p.id = ANY($2::text[]) AND ${scopePredicate}`,
+      params,
     );
     const map = new Map<string, ProjectFinancialDetail>();
     for (const row of rows.rows) {

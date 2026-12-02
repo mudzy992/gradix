@@ -171,7 +171,9 @@ export default function ProjectsClient({
             title="Nema projekata"
             description={
               projects.length === 0
-                ? "Prvi projekat se otvara gore desno. Radnici i mašine se dodaju u detalju projekta."
+                ? canManage
+                  ? "Prvi projekat se otvara gore desno. Radnici i mašine se dodaju u detalju projekta."
+                  : "Nijedan projekat nije dodijeljen vašem opsegu. Obratite se administratoru ako očekujete pristup."
                 : "Nijedan projekat nije u tom stanju. Promijenite filter."
             }
           />
