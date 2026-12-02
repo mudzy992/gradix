@@ -21,8 +21,10 @@ import {
   toAmountString,
   type Currency,
   type CostSourceType,
+  type Scope,
 } from "@gradix/domain";
 import { can } from "./permissions";
+import { isProjectInScope, projectScopeFailure, type ProjectScopeActor } from "./project-scope";
 import { writeAudit } from "./audit";
 import { companyToday } from "./project-service";
 import type {
@@ -34,6 +36,14 @@ import type {
   CategoryRow,
   ServiceError,
 } from "./project-budget-types";
+
+type BudgetActor = ProjectScopeActor & {
+  userId: string;
+  companyId: string;
+  roles: Parameters<typeof can>[0];
+  scope: Scope;
+  projectIds: readonly string[] | null;
+};
 
 /* ============================================================ kategorije */
 
@@ -191,7 +201,7 @@ export async function saveCostCategory(
 
 export async function getBudget(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: BudgetActor,
   projectId: string,
   revision?: number,
 ): Promise<BudgetResult | ServiceError> {
@@ -210,7 +220,7 @@ export async function getBudget(
  */
 async function budgetSnapshot(
   client: PoolClient,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: BudgetActor,
   projectId: string,
   revision?: number,
 ): Promise<BudgetResult | ServiceError> {
@@ -223,6 +233,7 @@ async function budgetSnapshot(
     const currency: Currency = isCurrency(project.rows[0].currency_code)
       ? project.rows[0].currency_code
       : "BAM";
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const today = await companyToday(client, toCompanyId(actor.companyId));
     const revisions = await client.query<{ revision: number; valid_from: string }>(
       `SELECT revision, min(valid_from)::text AS valid_from
@@ -335,7 +346,7 @@ async function budgetSnapshot(
  */
 export async function reviseBudget(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: BudgetActor,
   projectId: string,
   input: BudgetInput,
 ): Promise<BudgetResult | ServiceError> {
@@ -351,6 +362,8 @@ export async function reviseBudget(
     const currency: Currency = isCurrency(project.rows[0].currency_code)
       ? project.rows[0].currency_code
       : "BAM";
+
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
 
     // `FOR UPDATE` na projekat serijalizuje dvije istovremene revizije iste firme i projekta.
     await client.query("SELECT id FROM public.projects WHERE company_id = $1 AND id = $2 FOR UPDATE", [

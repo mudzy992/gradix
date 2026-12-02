@@ -32,6 +32,8 @@ import {
   type Currency,
 } from "@gradix/domain";
 import { can } from "./permissions";
+import { canWriteInProjectScope, isProjectInScope, projectScopeFailure, projectScopePredicate } from "./project-scope";
+import type { ProjectScopeFailure } from "./project-scope";
 import { writeAudit } from "./audit";
 import { snapshotCostRate } from "./machine-cost-component-service";
 import { companyToday } from "./project-service";
@@ -822,9 +824,15 @@ export async function reverseCost(
     };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
-    const source = await client.query<{source_type:string;source_id:string}>(
-      "SELECT source_type,source_id FROM public.cost_entries WHERE company_id=$1 AND id=$2", [actor.companyId,costId]);
-    if (source.rows[0]) await lockCostSource(client, actor.companyId, source.rows[0].source_type, source.rows[0].source_id);
+    const source = await client.query<{ project_id: string; source_type: string; source_id: string }>(
+      "SELECT project_id, source_type, source_id FROM public.cost_entries WHERE company_id=$1 AND id=$2",
+      [actor.companyId, costId],
+    );
+    if (!source.rows[0]) return { outcome: "VALIDATION_FAILED", code: "NOT_FOUND", message: "Trošak ne postoji." };
+    if (!isProjectInScope(actor, source.rows[0].project_id)) {
+      return { outcome: "FORBIDDEN", ...projectScopeFailure() };
+    }
+    await lockCostSource(client, actor.companyId, source.rows[0].source_type, source.rows[0].source_id);
     const found = await client.query<{
       id: string;
       project_id: string;
@@ -847,6 +855,7 @@ export async function reverseCost(
     );
     const original = found.rows[0];
     if (!original) return { outcome: "VALIDATION_FAILED", code: "NOT_FOUND", message: "Trošak ne postoji." };
+    if (!isProjectInScope(actor, original.project_id)) return { outcome: "FORBIDDEN", ...projectScopeFailure() };
     if (original.source_type === "PURCHASE" || original.source_type === "SUBCONTRACTOR") {
       return { outcome: "CONFLICT", code: "PURCHASE_COST_REVERSAL_FORBIDDEN", message: "Trošak nabavke ili podizvođača ne može se jednostrano stornirati bez povezanog dokumenta." };
     }
@@ -1078,21 +1087,38 @@ export async function createManualCost(
   input: ManualCostInput,
 ): Promise<CostPostOutcome> {
   if (!can(actor.roles, "projects.costs.book")) return { outcome:"FORBIDDEN",message:"Nemate pravo knjiženja." };
-  if (actor.scope && actor.scope!=="COMPANY" && (actor.scope!=="PROJECTS" || !(actor.projectIds ?? []).includes(input.projectId))) return {outcome:"FORBIDDEN",message:"Projekat nije u vašem opsegu."};
+  if (actor.scope === "SELF") return { outcome:"FORBIDDEN",message:"Projekat nije u vašem opsegu." };
   const clientId=input.clientGeneratedId ?? randomUUID();
   const hash=createHash("sha256").update(JSON.stringify({...input,clientGeneratedId:clientId})).digest("hex");
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    let projectChecked = false;
+    let projectStatus: string | undefined;
+    if (actor.scope === "PROJECTS") {
+      const target = await client.query<{ id: string; status: string }>(
+        "SELECT id, status FROM public.projects WHERE company_id=$1 AND id=$2",
+        [actor.companyId, input.projectId],
+      );
+      if (!target.rows[0]) return { outcome:"VALIDATION_FAILED",code:"NOT_FOUND",message:"Projekat nije pronađen." };
+      if (!isProjectInScope(actor, input.projectId)) return { outcome:"FORBIDDEN",message:projectScopeFailure().message };
+      projectChecked = true;
+      projectStatus = target.rows[0].status;
+    }
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended('manual-cost:' || $1 || ':' || $2,0))",[actor.companyId,clientId]);
     const previous=await client.query<{id:string;project_id:string;request_hash:string;status:"PENDING"|"APPROVED"|"REJECTED";cost_entry_id:string|null}>(
       "SELECT id,project_id,request_hash,status,cost_entry_id FROM public.manual_cost_requests WHERE company_id=$1 AND client_generated_id=$2",[actor.companyId,clientId]);
     const old=previous.rows[0];
     if(old) {
-      if(actor.scope && actor.scope!=="COMPANY" && (actor.scope!=="PROJECTS" || !(actor.projectIds ?? []).includes(old.project_id))) return {outcome:"FORBIDDEN",message:"Projekat nije u vašem opsegu."};
+      if(!canWriteInProjectScope(actor, old.project_id)) return {outcome:"FORBIDDEN",message:"Projekat nije u vašem opsegu."};
       if(old.request_hash!==hash) return {outcome:"CONFLICT",message:"Identifikator je već korišten za drugi trošak."};
       return {outcome:"OK",id:old.cost_entry_id ?? old.id,approvalRequired:old.status==='PENDING',approvalStatus:old.status};
     }
-    const project=await client.query("SELECT id FROM public.projects WHERE company_id=$1 AND id=$2 AND status<>'FINISHED'",[actor.companyId,input.projectId]);
-    if(!project.rowCount) return {outcome:"VALIDATION_FAILED",code:"NOT_FOUND",message:"Projekat nije pronađen ili je završen."};
+    if (projectChecked && projectStatus === "FINISHED") {
+      return {outcome:"VALIDATION_FAILED",code:"PROJECT_FINISHED",message:"Projekat je završen."};
+    }
+    if (!projectChecked) {
+      const project=await client.query("SELECT id FROM public.projects WHERE company_id=$1 AND id=$2 AND status<>'FINISHED'",[actor.companyId,input.projectId]);
+      if(!project.rowCount) return {outcome:"VALIDATION_FAILED",code:"NOT_FOUND",message:"Projekat nije pronađen ili je završen."};
+    }
     const category=await client.query("SELECT id FROM public.cost_categories WHERE company_id=$1 AND id=$2 AND is_active FOR SHARE",[actor.companyId,input.categoryId]);
     if(!category.rowCount) return {outcome:"VALIDATION_FAILED",code:"CATEGORY",message:"Aktivna kategorija troška nije pronađena."};
     if(input.phaseId) {
@@ -1181,13 +1207,23 @@ export async function listCostEntries(
   pool: Pool,
   actor: CostActor,
   filters: CostEntryFilters,
-): Promise<CostListResult> {
+): Promise<CostListResult | ProjectScopeFailure | { code: "NOT_FOUND"; message: string }> {
   if (!can(actor.roles, "projects.costs.view")) {
     return { entries: [], posted: "0.00", currency: "BAM", pendingCount: 0, pendingByUnit: [] };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    if (filters.projectId && actor.scope === "PROJECTS") {
+      const project = await client.query<{ id: string }>(
+        "SELECT id FROM public.projects WHERE company_id = $1 AND id = $2",
+        [actor.companyId, filters.projectId],
+      );
+      if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+      if (!isProjectInScope(actor, filters.projectId)) return projectScopeFailure();
+    }
     const conditions = ["e.company_id = $1"];
     const params: unknown[] = [actor.companyId];
+    const projectScope = projectScopePredicate(actor, params, "e.project_id");
+    if (projectScope !== "TRUE") conditions.push(projectScope);
     const add = (sql: string, value: unknown) => {
       params.push(value);
       conditions.push(sql.replace("$?", `$${params.length}`));

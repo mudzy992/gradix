@@ -1,12 +1,11 @@
 import type { CostSourceType } from "@gradix/domain";
 import type { Role } from "./permissions";
+import type { ProjectScopeActor } from "./project-scope";
 
-export type CostActor = {
+export type CostActor = ProjectScopeActor & {
   userId: string;
   companyId: string;
   roles: readonly Role[];
-  scope?: "COMPANY" | "PROJECTS" | "SELF";
-  projectIds?: string[] | null;
 };
 
 /** Red u ledgeru, u obliku koji ide preko API-ja (iznos je decimalni string ili `null`). */

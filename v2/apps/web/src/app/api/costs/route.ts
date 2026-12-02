@@ -24,6 +24,8 @@ export async function GET(request: NextRequest): Promise<Response> {
         userId: guardResult.ctx.userId,
         companyId: guardResult.ctx.companyId,
         roles: guardResult.ctx.roles as Role[],
+        scope: guardResult.ctx.scope,
+        projectIds: guardResult.ctx.projectIds,
       },
       {
         projectId: params.get("projectId") ?? undefined,
@@ -34,6 +36,7 @@ export async function GET(request: NextRequest): Promise<Response> {
         status: (status as CostEntryRow["status"] | null) ?? undefined,
       },
     );
+    if ("code" in result) return fail(result.code, result.message);
     return ok({
       entries: result.entries,
       totals: {

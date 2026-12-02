@@ -1,6 +1,6 @@
 /** GET /api/projects/{id}/costs — ledger jednog projekta; `PENDING` ide odvojeno od zbira. */
 import type { NextRequest } from "next/server";
-import { internal, ok } from "@/server/api";
+import { fail, internal, ok } from "@/server/api";
 import { getVerifiedPool } from "@/server/db";
 import { guard } from "@/server/guard";
 import type { Role } from "@/server/permissions";
@@ -22,6 +22,8 @@ export async function GET(request: NextRequest, { params }: Params): Promise<Res
         userId: guardResult.ctx.userId,
         companyId: guardResult.ctx.companyId,
         roles: guardResult.ctx.roles as Role[],
+        scope: guardResult.ctx.scope,
+        projectIds: guardResult.ctx.projectIds,
       },
       {
         projectId: id,
@@ -31,6 +33,7 @@ export async function GET(request: NextRequest, { params }: Params): Promise<Res
         phaseId: search.get("phaseId") ?? undefined,
       },
     );
+    if ("code" in result) return fail(result.code, result.message);
     return ok({
       entries: result.entries,
       totals: {

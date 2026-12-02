@@ -40,6 +40,9 @@ export async function POST(request: NextRequest): Promise<Response> {
     );
     if (result.outcome === "FORBIDDEN") return fail("FORBIDDEN", result.message ?? "Nemate pravo.");
     if (result.outcome === "VALIDATION_FAILED") {
+      if (guardResult.ctx.scope === "PROJECTS" && result.code === "NOT_FOUND") {
+        return fail("NOT_FOUND", result.message ?? "Projekat nije pronađen.");
+      }
       return fail("VALIDATION_FAILED", result.message ?? "Trošak nije moguće upisati.");
     }
     if (result.outcome === "CONFLICT") return fail("CONFLICT", result.message ?? "Konflikt.");
