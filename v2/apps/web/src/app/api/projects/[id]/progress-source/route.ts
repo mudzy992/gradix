@@ -29,6 +29,8 @@ export async function PUT(request: NextRequest, { params }: Params): Promise<Res
         userId: guardResult.ctx.userId,
         companyId: guardResult.ctx.companyId,
         roles: guardResult.ctx.roles as Role[],
+        scope: guardResult.ctx.scope,
+        projectIds: guardResult.ctx.projectIds,
       },
       id,
       parsed.data.progressSource,

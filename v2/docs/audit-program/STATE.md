@@ -1,34 +1,38 @@
-# STATE — Audit mode
+# STATE — Etapa B / M06
 
 ## Završeno
-- R0–R6 historijski završeni; M1–M4 audit dokumenti su statički i ostaju bez runtime provjera.
-- M5 matrica: 44 slučaja; M6/M7 dokumenti pushani. M7 ima 60 slučajeva; M5/M7 pokrivaju stvarne role, firmu/anon i UNOS/PRELAZ/VEZA.
-- M8 četiri dokumenta pushana; M09 četiri dokumenta pushana; M10 četiri dokumenta i veze pushane.
-- M11 četiri dokumenta pushana; M12 četiri dokumenta pushana, uz granice u `01-AUDIT.md` i `00-VEZE.md`.
-- Part D matrice: M06 91, M09 68 i M10 109 redova; dodani M06-089–091, M09-068 i M10-109.
-- Staged audit-lint prolazi za izmijenjene dokumente; M06-090/091 imaju ankere, a M06-089/M09-068/M10-109 su NOT_IMPLEMENTED.
-- `00-UKRSTENO.md` je napisan i pushan; finalne veze odražavaju dopunjene matrice. HEAD prije ovog STATE ažuriranja: `dbfb07d`.
+- R0–R6 završeni; M1–M4 su statički auditi bez runtime provjera.
+- M5 matrica ima 44 reda; M7 60. Bazni dokumenti M06–M12 i `00-UKRSTENO.md` pushani su prije S2.
+- Part D: M09 ima 68 redova, M10 109; M06 S2 je dodao M06-096–099.
+- M06 S2 uvodi sesijski PROJECTS scope za projektne/finansijske GET i POST/PATCH, faze i close/reopen.
+- Postojeći role gateovi i COMPANY/WORKDAY pravila nisu prošireni; F5 RLS ostaje tenant-only.
+- M06 matrica bilježi 35 COVERED redova uz testove. `COVERED` nije dokaz DB runtime zaštite.
+- M06 unit/service testovi: 10 passed; 6 PostgreSQL testova nisu pokrenuti.
+- Web typecheck/lint/build, a11y (202), mobile typecheck/testovi (153), cycle check i tenant SQL source scan prošli.
+- `audit-lint --all` prolazi (62 fajla); `git diff --check` je čist. DB katalog check je skipped; ishodi u `06-projekti/01-AUDIT.md`.
 
 ## U radu
-- Nema poslovnog koda. Audit je statički; testovi, app lint, typecheck, build, DB/RLS probe, deploy i pilot nisu pokrenuti.
-- `COVERED` znači samo da anker postoji. Svi nalazi su privremeni dok se ne pribavi runtime dokaz.
+- M06-F001 ostaje privremeni S0 do zelenog PostgreSQL integracionog testa; M06 nije proglašen gotovim.
+- Docker i DB URL-ovi nisu dostupni; 6 M06 DB testova nije pokrenuto.
+- Nema PostgreSQL/RLS runtime provjere, deploya ni pilota.
+- S2 kodne i dokumentacijske izmjene na ovoj grani još nisu commitane.
 
-## Sljedeće
-- G1 — vlasnički pregled [00-UKRSTENO.md](00-UKRSTENO.md); kod samo nakon `KREĆEMO U KODIRANJE: N`.
+## Sljedeće — vlasnikov live-review M06
+1. PM sa `scope=PROJECTS`, dodijeljen samo A: lista, troškovi i budžet prikazuju samo A.
+2. PM čita troškove/budžet/BOQ/profitabilnost B, šalje budget POST ili stornira trošak B: `403`, bez finansijskog payloada.
+3. Provjeriti da nema budžetske revizije, storno reda, izmjene originala, audit uspjeha ni obavještenja.
+4. OWNER provjerava postojeće COMPANY tokove za A i B; zabilježiti rezultat pregleda.
+5. PM COMPANY scope i WORKDAY iznosi ostaju P0 odluke, izvan ovog pregleda.
 
 ## Pitanja za vlasnika
-- G0: `pilot-ready` ref/deploy i C.1 odobrenje nisu nezavisno potvrđeni.
-- M1: odluke su u `ODLUKE.md`; runtime dokaz i implementacijski preflight nedostaju.
+- G0/M1: pilot ref/deploy, C.1 odobrenje i runtime preflight nisu potvrđeni; M1 runtime nedostaje.
 - M2: active/missing, više projekata, approval/valid_to i notification resolution ostaju otvoreni.
-- M3: F001–F015 su privremeni; snapshot, lock, correction, receipt ACL i D-039 ownership nisu zatvoreni.
-- M4: F001–F012 čekaju trijažu; posebno bulk, offboarding, retencija, supervisor i PPE.
-- M5: F001/F002 S0 kandidati i F003 S1; prag, podprag, `revise` i susjedne rute otvoreni.
-- M6: F001 S0 privremena; PM COMPANY scope i WORKDAY iznosi otvoreni; F5 RLS je tenant-only.
-- M7: F001 S1 (WEEKLY preko mjeseca); F002 S2; D-042 export po ulozi nema ciljane runtime provjere.
-- M8: CLIENT/`partner_roles`, partner activity/kind i M12 garancijski podsjetnik ostaju otvoreni.
-- M9: F001–F003 S0, F004–F008 S1, F009 S2 privremeni; role, cancel/reject i COMPANY scope otvoreni.
-- M10: role/spec, `HSE_REPORT`/M2, authority datum, audit, KPI i količinski ugovori čekaju odluku/test.
-- M10/M12: reminder call graph i primaoci HSE mjera nisu potvrđeni; drugi izvor nije isključen.
-- M11: SITE/CENTRAL/TANK scope, ACCOUNTANT cijena, partner uloge, M1 prilog i ručni multi-warehouse IN/OUT otvoreni.
-- M12: risky-projects PM/ACCOUNTANT scope, `expiring_guarantees` opseg i alternativni reminder izvori otvoreni.
-- Potvrdi da je F10 kod na grani koju pregledamo (HEAD), ili navedi granu/commit
+- M3: F001–F015 su privremeni; snapshot, lock, correction, receipt ACL i D-039 ownership su otvoreni.
+- M4: F001–F012 čekaju trijažu; bulk, offboarding, retencija, supervisor i PPE su otvoreni.
+- M5: F001/F002 S0 kandidati, F003 S1; pragovi, revise i susjedne rute su otvoreni.
+- M6: P0 odluka za PM COMPANY i WORKDAY iznose; F5 RLS tenant-only; live-review nije obavljen.
+- M7: F001 S1 (WEEKLY preko mjeseca), F002 S2; D-042 export nema ciljanu runtime provjeru po ulozi.
+- M8/M12: CLIENT/partner roles, activity/kind i warranty reminder; M12 risky-project PM/ACCOUNTANT scope, expiring guarantees i izvori podsjetnika.
+- M9: F001–003 S0, F004–008 S1, F009 S2 privremeni; roles, cancel/reject i COMPANY scope otvoreni.
+- M10: role/spec, HSE_REPORT/M2, authority datum, audit/KPI, količine i reminder primaoci/izvor čekaju odluku/test.
+- M11: SITE/CENTRAL/TANK scope, ACCOUNTANT cijena, partner roles, M1 prilog i ručni multi-warehouse IN/OUT otvoreni.

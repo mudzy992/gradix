@@ -1,6 +1,8 @@
-# M06 — Projekti: statički audit finansijskog i pisanog opsega
+# M06 — Projekti: audit i S2 dokaz projektnog opsega
 
-**Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Kodna osnova:** `e7a37910a9c0a651d3d77a059592d755330b399c`.
+**Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Kodna osnova S0:** `e7a37910a9c0a651d3d77a059592d755330b399c`.
+
+**S2 status:** implementacija i ne-DB kodne provjere završene; spremno za vlasnikov pregled. M06-F001 ostaje privremeni S0 dok PostgreSQL integracioni test ne prođe. DB/RLS runtime, deploy i pilot nisu provjereni. Ishodi su u [04-MATRICA.md](04-MATRICA.md).
 
 **Normativno:** [specifikacija 06](../../specs/06-projekti-budzet-troskovi.md) §1.3, §1.7–1.8 i §3; `ODLUKE.md` D-041 i D-043. Pregled obuhvata finansijske GET rute i M6 pisane rute za projekte, troškove, budžet, predmjer, zadatke i dodjele. Poslovna pravila svake faze nisu u cijelosti revidirana.
 
@@ -8,9 +10,19 @@
 
 ## Opseg i dokazni standard
 
-Provjereno je statičko prosljeđivanje sesijskog `scope`/`projectIds`, servisni scope check, RBAC i tenant-only RLS za relevantne GET/POST/PUT/PATCH rute. Testovi, aplikacijski lint/build, DB/preflight, deploy i pilot nisu pokrenuti; `DATABASE_URL` i `DATABASE_ADMIN_URL` nisu postavljeni, pa nema runtime dokaza.
+S2 pokriva sesijski `scope`/`projectIds` u API i servisnom sloju za M06 finansijska čitanja/pisanja, projektne izmjene i faze; postojeći RBAC je očuvan.
+Unit/service, web i mobilne provjere, lint, typecheck i web build su izvršeni (ishodi niže i u [04-MATRICA.md](04-MATRICA.md)).
+Docker nije dostupan, a `DATABASE_URL`/`DATABASE_ADMIN_URL` nisu postavljeni. DB testovi su napisani, ali nisu pokrenuti; tenant-only RLS, PostgreSQL nuspojave, deploy i pilot nisu runtime-provjereni.
 
-## Planirano naspram postojećeg
+Lokalno: iz `v2/` pokrenuti `./infra/scripts/dev-up.sh`, zatim iz `v2/apps/web/` izvršiti:
+
+```sh
+DATABASE_URL='postgresql://gradix_app@127.0.0.1:5432/gradix?schema=public' DATABASE_ADMIN_URL='postgresql://postgres:postgres@127.0.0.1:5432/gradix' REQUIRE_DB_TESTS=1 node scripts/run-tests.mjs src/server/m06-project-scope.integration.test.ts
+```
+
+`dev-up.sh` eksportuje URL-ove samo u svom procesu, zato ih runneru postaviti ponovo. `REQUIRE_DB_TESTS=1` čini preskočen DB test greškom.
+
+## S0 stanje prije implementacije
 
 - Spec 06 vodi `cost_entries` kao ledger svih izvora, uključujući `WORKDAY`; pregled finansija koristi `projects.costs.view`, dozvolu koju imaju OWNER, ADMIN, PROJECT_MANAGER i ACCOUNTANT.
 - D-041 traži da PM finansijski pregled prati sesijski `PROJECTS` opseg. D-043 dodatno nalaže da PM sa `scope=PROJECTS` mijenja budžet samo za projekte iz `ctx.projectIds`.
@@ -22,7 +34,7 @@ Provjereno je statičko prosljeđivanje sesijskog `scope`/`projectIds`, servisni
 - Finansijski RLS iz F5 koristi `FORCE RLS` i predicate po `app.company_id`; nema projektni predicate. PROJECTS ograničenje, gdje postoji, provodi se u API/servisu, ne DB pravilom.
 - Postojeći ankeri pokrivaju osnovni PROJECTS pregled projekta, Accountantov pregled/troškovnu zabranu i opći task scope. Nema ciljanog PM PROJECTS testa za budžet, storno, ručni trošak ni pisane rute dodjele.
 
-## Pisana putanja i scope check (statički; putanje:linije)
+## S0 pisana putanja i scope check (prije implementacije; putanje:linije)
 
 - **Budžet, nedostaje scope:** `projects/[id]/budget/route.ts:53-69` šalje samo user/company/roles; `project-budget-service.ts:336-350,375-419` provjerava dozvolu i projekat iste firme, pa upisuje reviziju. `projects.budget.manage` uključuje PM (`permissions.ts:308-309`).
 - **Storno troška, nedostaje scope:** `costs/[id]/reverse/route.ts:19-37` ne šalje scope; `cost-entry-service.ts:808-849` traži ledger red po company+ID i ne poredi njegov `project_id` sa `ctx.projectIds`.
@@ -37,9 +49,31 @@ Provjereno je statičko prosljeđivanje sesijskog `scope`/`projectIds`, servisni
 - **Šifarnik kategorija:** `cost-categories/route.ts:34-48` i `project-budget-service.ts:84-98` ne koriste projectIds; ovo je firmna konfiguracija bez ciljnog projekta, a `projects.costs.manage` uključuje PM. D-043 ne odlučuje ovaj company-wide tok.
 - Ručni trošak approve/reject (`/api/costs/manual/[id]/approve|reject`) pripada M11; generički `/api/attachments/**` je zajednički M1 i ima entitet `PROJECT`. Granice su povezane u `00-VEZE.md`, bez audita tih modula.
 
-## Privremeni nalazi
+## S2 implementacija i crveno → zeleno dokaz
 
-M06-F001 | S0 privremena | Zaobilaženje PROJECTS opsega protivno D-041/D-043 dopušta PM-u čitanje, budžetski upis i storno na drugom projektu iste firme. | Dokaz: `app/api/costs/route.ts:21-36`; `app/api/projects/[id]/budget/route.ts:53-69`; `server/project-budget-service.ts:336-350`; `app/api/costs/[id]/reverse/route.ts:19-37`; `server/cost-entry-service.ts:808-849`. | Prijedlog: scope helper za GET/POST; integracioni test.
+- `v2/apps/web/src/server/project-scope.ts` je zajednički server-side helper. `scope` i `projectIds` dolaze samo iz `guard(...).ctx`; `PROJECTS` liste koriste vezani `ANY($n::text[])`, prazan skup daje `FALSE`, a COMPANY nema novi filter. ID iz zahtjeva sam po sebi nije grant.
+- Obrazac je preuzet iz postojećeg `task-scope.ts` i `obligation-scope.ts`: sesijski ID-jevi kao gornja granica, filter na listama i eksplicitno odbijanje pojedinačnog cilja. Za poznat projekat drugog scopea koristi se `FORBIDDEN`; nepostojeći/tuđi tenant ostaje `NOT_FOUND` prema postojećem ugovoru.
+- Finansijska čitanja prenose scope za ledger (`/api/costs`, `/projects/:id/costs`), budžet, BOQ, anekse i profitabilnost; projektne liste, sažeci i CSV izvoz su filtrirani istim sesijskim skupom.
+- Finansijska pisanja provjeravaju scope za reviziju budžeta, ručni trošak i storno. Scope je dodan i u servisne putanje BOQ/aneksa/progress-source, izmjenu projekta, faze/zavisnosti/napredak te zatvaranje i ponovno otvaranje. Zatvaranje/ponovno otvaranje odbijaju prije `FOR UPDATE`; out-of-scope budžet i storno prije upisa, revizije, audita ili obavještenja.
+- Postojeći `projects.manage`, `projects.budget.manage` i `projects.costs.book` role gateovi nisu prošireni. `ACCOUNTANT` ostaje čitač, ne knjiži ručni trošak. UI prazna stanja razlikuju prazan sesijski opseg od filtera; nema novih komponenti/obrazaca.
+- Nisu mijenjani `amount` payload, PM `COMPANY` pravilo, WORKDAY iznosi, ugovori, šema baze ni piloti.
+- Na originalnom S0 kodu (`739b27a`) crveni testovi su reprodukovali nalaz: ledger filter nije vratio `FORBIDDEN`; budžet je vratio snapshot; storno je vratio `OK`; project update je vratio projekat; faze su vratile rezultat umjesto odbijanja. Zasebni baseline testovi zatvaranja i ponovnog otvaranja takođe su pali (`Close` vratio snapshot, `reopen` `CONFLICT`, ne `FORBIDDEN`). Originalne servisne datoteke su vraćene nakon poređenja.
+- Nakon podjele testova: `m06-project-scope.read.test.ts`, `.write.test.ts` i `.lifecycle.test.ts` — 3 fajla, 10 passed. `m06-project-scope.integration.test.ts` registruje sve M06 rute; DB testovi nisu pokrenuti bez PostgreSQL-a.
+- Fokusirani M06/projekat UI skup: 10 fajlova prošlo, 8 preskočeno; 41 test prošao, 107 preskočeno. U integracionom fajlu prošao je 1 test bez baze; šest DB testova nije pokrenuto.
+- Konačni web paket: 100 fajlova prošlo, 79 preskočeno; 466 testova prošlo, 556 preskočeno. PostgreSQL test-runner: 7 prošlo, 0 palo, 556 preskočeno. DB zaključci i nuspojave ostaju runtime-neprovjereni.
+
+### P5 — ostale izvršene provjere
+
+- Web `typecheck`, root `lint`, web `build` i `test:a11y` prošli; a11y: 44 fajla / 202 testa. Produkcijski `@gradix/web build` ponovo je prošao 2026-11-27; ostalo je samo upozorenje da je `baseline-browser-mapping` podatak zastario. `@gradix/contracts check` javio je da je `openapi.json` ažuran.
+- Mobile `typecheck` prošao; mobilni testovi 129 prošli, uz 24 screen testa također prošla. `check-cycles` nije našao cikluse u webu ni mobileu.
+- `check-tenant-sql` prošao: 1412 `.query` poziva; DB katalog/unakrsna provjera preskočena bez URL-a/`psql`-a. `check-matrix-parity`: 0 grešaka, 1 upozorenje (R1 lista staje prije R3–R7).
+- `check-application-coverage`: 0 grešaka, 4 upozorenja za funkcije planirane, ali neimplementirane. `db:types:check` nije mogao proći jer nedostaje `DATABASE_URL`; `dev-up.sh` nije pokrenuo bazu jer Docker nije dostupan.
+- `audit-lint --all` prošao je za 62 dokumenta; `git diff --check` je čist.
+- Workspace `corepack pnpm test` pao je u Turbo-u (`Unable to find package manager binary`); web paketni test-runner je prošao kao gore. Root `db:types:check` wrapper također ne nalazi `pnpm`, pa je direktna DB provjera pokušána i zaustavljena zbog nedostajućeg URL-a.
+
+## Privremeni nalazi i S2 dispozicija
+
+M06-F001 | PRIVREMENI S0 (nije zatvoren) | Zaobilaženje PROJECTS opsega protivno D-041/D-043: servisne/API provjere i unit/service testovi su zeleni, ali PostgreSQL integracioni test nije pokrenut s bazom. F001 ostaje S0 dok DB integracioni test ne prođe. | Dokaz: `v2/apps/web/src/server/project-scope.ts`; M06 read/write/lifecycle service tests; `m06-project-scope.integration.test.ts` (DB nije pokrenut).
 
 ## Kontrole i otvorena pitanja
 
@@ -47,4 +81,4 @@ M06-F001 | S0 privremena | Zaobilaženje PROJECTS opsega protivno D-041/D-043 do
 - Projektni GET i pisani scope ne oslanjaju se na DB RLS; tenanta štiti `withCompany`/RLS, a PROJECTS skup mora provjeriti API/servis.
 - PM `scope=COMPANY` i dalje nije odlučen za finansijski pregled. D-043 uređuje samo PM-a sa `scope=PROJECTS` na POST budžeta; ne proširivati to na COMPANY bez odluke.
 - Vidljivost pojedinačnog i agregatnog `WORKDAY` iznosa ostaje vlasnička odluka iz D-041/spec 07; ne zaključivati iz samog `projects.costs.view`.
-- Testovi nisu pokrenuti; matrica bilježi nedostajuću PM PROJECTS regresiju. Aplikacijski kod, testovi i migracije nisu mijenjani; implementacija je iza **`KREĆEMO U KODIRANJE: 6`**.
+- M06-F001 ostaje privremeni S0: unit/service testovi su zeleni, ali DB integracioni test nije pokrenut s PostgreSQL-om. PM `COMPANY` i WORKDAY iznosi ostaju otvorene odluke; prije bilo kakvog pilota potreban je vlasnički live-review.

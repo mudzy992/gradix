@@ -406,6 +406,9 @@ export async function updateProject(
     );
     const before = current.rows[0];
     if (!before) return { code: "NOT_FOUND", message: "Projekat nije pronađen." } as ServiceError;
+    if (!isProjectInScope(actor, projectId)) {
+      return { code: "FORBIDDEN", message: "Projekat nije u vašem opsegu." } as ServiceError;
+    }
 
     if (input.status !== undefined && !isProjectStatus(input.status)) {
       return { code: "VALIDATION_FAILED", message: "Nepoznat status projekta." } as ServiceError;

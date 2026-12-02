@@ -23,8 +23,10 @@ import {
   toAmountString,
   type CloseChecklist,
   type Currency,
+  type Scope,
 } from "@gradix/domain";
 import { can } from "./permissions";
+import { isProjectInScope, projectScopeFailure, type ProjectScopeActor } from "./project-scope";
 import { writeAudit } from "./audit";
 import { companyToday } from "./project-service";
 import { projectFinancials } from "./project-phase-service";
@@ -39,31 +41,40 @@ import type {
   ServiceError,
 } from "./project-finance-types";
 
+type ProjectFinanceActor = ProjectScopeActor & {
+  userId: string;
+  companyId: string;
+  roles: Parameters<typeof can>[0];
+  scope: Scope;
+  projectIds: readonly string[] | null;
+};
+
 /* ============================================================ predmjer */
 
 export async function getBoq(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
 ): Promise<BoqResult | ServiceError> {
   if (!can(actor.roles, "projects.costs.view")) {
     return { code: "FORBIDDEN", message: "Nemate pravo pregleda troškova." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), (client) =>
-    boqSnapshot(client, actor.companyId, projectId),
+    boqSnapshot(client, actor, projectId),
   );
 }
 
 async function boqSnapshot(
   client: PoolClient,
-  companyId: string,
+  actor: ProjectFinanceActor,
   projectId: string,
 ): Promise<BoqResult | ServiceError> {
   const project = await client.query<{ progress_source: string; currency_code: string | null }>(
     "SELECT progress_source, currency_code FROM public.projects WHERE company_id = $1 AND id = $2",
-    [companyId, projectId],
+    [actor.companyId, projectId],
   );
   if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+  if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
   const currency: Currency = isCurrency(project.rows[0].currency_code)
     ? project.rows[0].currency_code
     : "BAM";
@@ -74,7 +85,7 @@ async function boqSnapshot(
        LEFT JOIN public.project_phases ph ON ph.company_id = b.company_id AND ph.id = b.phase_id
       WHERE b.company_id = $1 AND b.project_id = $2
       ORDER BY b.sort_order, b.code`,
-    [companyId, projectId],
+    [actor.companyId, projectId],
   );
   let plannedCents = 0n;
   let executedCents = 0n;
@@ -127,7 +138,7 @@ async function boqSnapshot(
 
 export async function saveBoqItem(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
   input: BoqInput,
 ): Promise<BoqResult | ServiceError> {
@@ -143,6 +154,7 @@ export async function saveBoqItem(
     const currency: Currency = isCurrency(project.rows[0].currency_code)
       ? project.rows[0].currency_code
       : "BAM";
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const priceCents = money(input.unitPrice, currency).cents;
     if (input.id) {
       await client.query(
@@ -182,14 +194,14 @@ export async function saveBoqItem(
       entityId: input.id ?? projectId,
       metadata: { projectId, code: input.code },
     });
-    return boqSnapshot(client, actor.companyId, projectId);
+    return boqSnapshot(client, actor, projectId);
   });
 }
 
 /** `MANUAL` ↔ `BOQ`. Zabrana miješanja (§1.4.19) je u domeni, ne samo u ekranu. */
 export async function setProgressSource(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
   source: "MANUAL" | "BOQ",
 ): Promise<BoqResult | ServiceError> {
@@ -197,6 +209,11 @@ export async function setProgressSource(
     return { code: "FORBIDDEN", message: "Nemate pravo upravljanja projektom." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const project = await client.query("SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2", [
+      actor.companyId, projectId,
+    ]);
+    if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     if (source === "BOQ") {
       // Prelazak na BOQ sa ručno unesenim procentima bi tiho obrisao ljudski rad; zato se
       // dozvoljava samo kad predmjer ima bar jednu stavku (inače bi napredak pao na `null`).
@@ -225,7 +242,7 @@ export async function setProgressSource(
       entityId: projectId,
       metadata: { progressSource: source },
     });
-    return boqSnapshot(client, actor.companyId, projectId);
+    return boqSnapshot(client, actor, projectId);
   });
 }
 
@@ -233,27 +250,28 @@ export async function setProgressSource(
 
 export async function listAmendments(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
 ): Promise<AmendmentsResult | ServiceError> {
   if (!can(actor.roles, "projects.view")) {
     return { code: "FORBIDDEN", message: "Nemate pravo pregleda projekata." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), (client) =>
-    amendmentsSnapshot(client, actor.companyId, projectId),
+    amendmentsSnapshot(client, actor, projectId),
   );
 }
 
 async function amendmentsSnapshot(
   client: PoolClient,
-  companyId: string,
+  actor: ProjectFinanceActor,
   projectId: string,
 ): Promise<AmendmentsResult | ServiceError> {
   const project = await client.query<{ currency_code: string | null }>(
     "SELECT currency_code FROM public.projects WHERE company_id = $1 AND id = $2",
-    [companyId, projectId],
+    [actor.companyId, projectId],
   );
   if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+  if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
   const currency: Currency = isCurrency(project.rows[0].currency_code)
     ? project.rows[0].currency_code
     : "BAM";
@@ -265,7 +283,7 @@ async function amendmentsSnapshot(
        LEFT JOIN public.users u ON u.id = a.approved_by
       WHERE a.company_id = $1 AND a.project_id = $2
       ORDER BY a.created_at DESC, a.code`,
-    [companyId, projectId],
+    [actor.companyId, projectId],
   );
   const amendments: AmendmentRow[] = rows.rows.map((row) => ({
     id: String(row.id),
@@ -302,7 +320,7 @@ async function amendmentsSnapshot(
 
 export async function saveAmendment(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
   input: AmendmentInput,
 ): Promise<AmendmentRow | ServiceError> {
@@ -315,6 +333,7 @@ export async function saveAmendment(
       [actor.companyId, projectId],
     );
     if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const currency: Currency = isCurrency(project.rows[0].currency_code)
       ? project.rows[0].currency_code
       : "BAM";
@@ -379,7 +398,7 @@ export async function saveAmendment(
       metadata: { projectId, code: input.code, kind: input.kind },
       retentionClass: "FINANCIAL",
     });
-    const snapshot = await amendmentsSnapshot(client, actor.companyId, projectId);
+    const snapshot = await amendmentsSnapshot(client, actor, projectId);
     if ("code" in snapshot) return snapshot;
     const saved = snapshot.amendments.find((amendment) => amendment.code === input.code);
     if (!saved) return { code: "INTERNAL", message: "Aneks nije sačuvan." };
@@ -389,7 +408,7 @@ export async function saveAmendment(
 
 export async function decideAmendment(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
   amendmentId: string,
   action: "SUBMIT" | "APPROVE" | "REJECT",
@@ -399,12 +418,19 @@ export async function decideAmendment(
     return { code: "FORBIDDEN", message: "Nemate pravo upravljanja projektom." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const project = await client.query(
+      "SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2",
+      [actor.companyId, projectId],
+    );
+    if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const existing = await client.query<{ status: string }>(
       `SELECT status FROM public.project_amendments
         WHERE company_id = $1 AND project_id = $2 AND id = $3 FOR UPDATE`,
       [actor.companyId, projectId, amendmentId],
     );
     if (!existing.rows[0]) return { code: "NOT_FOUND", message: "Aneks nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const status = existing.rows[0].status;
     const allowed: Record<typeof action, string[]> = {
       SUBMIT: ["DRAFT"],
@@ -451,7 +477,7 @@ export async function decideAmendment(
       metadata: { projectId, decision: action, reason },
       retentionClass: "FINANCIAL",
     });
-    return amendmentsSnapshot(client, actor.companyId, projectId);
+    return amendmentsSnapshot(client, actor, projectId);
   });
 }
 
@@ -459,13 +485,19 @@ export async function decideAmendment(
 
 export async function getProfitability(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
 ): Promise<ProfitabilityResult | ServiceError> {
   if (!can(actor.roles, "projects.costs.view")) {
     return { code: "FORBIDDEN", message: "Nemate pravo pregleda troškova." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const project = await client.query(
+      "SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2",
+      [actor.companyId, projectId],
+    );
+    if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const financials = await projectFinancials(client, actor.companyId, projectId);
     const margin = projectMargin({
       contractValueCents: financials.contractValueCents,
@@ -554,20 +586,26 @@ async function buildChecklist(
 
 export async function closeChecklistFor(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
 ): Promise<CloseChecklist | ServiceError> {
   if (!can(actor.roles, "projects.manage")) {
     return { code: "FORBIDDEN", message: "Nemate pravo upravljanja projektom." };
   }
-  return withCompany(pool, toCompanyId(actor.companyId), (client) =>
-    buildChecklist(client, actor.companyId, projectId, null),
-  );
+  return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const project = await client.query(
+      "SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2",
+      [actor.companyId, projectId],
+    );
+    if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
+    return buildChecklist(client, actor.companyId, projectId, null);
+  });
 }
 
 export async function closeProject(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
   pendingCostsReason: string | null,
 ): Promise<CloseSnapshotRow | ServiceError> {
@@ -575,6 +613,13 @@ export async function closeProject(
     return { code: "FORBIDDEN", message: "Nemate pravo upravljanja projektom." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const visible = await client.query(
+      "SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2",
+      [actor.companyId, projectId],
+    );
+    if (!visible.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
+
     const project = await client.query<{ status: string }>(
       "SELECT status FROM public.projects WHERE company_id = $1 AND id = $2 FOR UPDATE",
       [actor.companyId, projectId],
@@ -659,7 +704,7 @@ export async function closeProject(
 
 export async function reopenProject(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectFinanceActor,
   projectId: string,
   reason: string,
 ): Promise<CloseChecklist | ServiceError> {
@@ -670,6 +715,13 @@ export async function reopenProject(
     return { code: "VALIDATION_FAILED", message: "Razlog ponovnog otvaranja mora imati ≥10 znakova." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const visible = await client.query(
+      "SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2",
+      [actor.companyId, projectId],
+    );
+    if (!visible.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
+
     const project = await client.query<{ status: string }>(
       "SELECT status FROM public.projects WHERE company_id = $1 AND id = $2 FOR UPDATE",
       [actor.companyId, projectId],

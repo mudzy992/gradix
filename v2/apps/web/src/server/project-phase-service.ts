@@ -12,8 +12,9 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { companyId as toCompanyId, withCompany } from "@gradix/db";
-import { projectProgress, projectMargin, estimateAtCompletion, type PhaseStatus } from "@gradix/domain";
+import { projectProgress, projectMargin, estimateAtCompletion, type PhaseStatus, type Scope } from "@gradix/domain";
 import { can } from "./permissions";
+import { isProjectInScope, projectScopeFailure, type ProjectScopeActor } from "./project-scope";
 import { writeAudit } from "./audit";
 import { companyToday } from "./project-service";
 import type {
@@ -24,6 +25,14 @@ import type {
   PhasesResult,
   PhaseServiceError,
 } from "./project-phase-types";
+
+type ProjectPhaseActor = ProjectScopeActor & {
+  userId: string;
+  companyId: string;
+  roles: Parameters<typeof can>[0];
+  scope: Scope;
+  projectIds: readonly string[] | null;
+};
 
 type DbPhase = {
   id: string;
@@ -187,7 +196,7 @@ async function snapshot(
 
 export async function listPhases(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectPhaseActor,
   projectId: string,
 ): Promise<PhasesResult | PhaseServiceError> {
   if (!can(actor.roles, "projects.view")) {
@@ -199,13 +208,14 @@ export async function listPhases(
       projectId,
     ]);
     if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     return snapshot(client, actor.companyId, projectId);
   });
 }
 
 export async function createPhase(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectPhaseActor,
   projectId: string,
   input: PhaseInput,
 ): Promise<PhasesResult | PhaseServiceError> {
@@ -222,6 +232,7 @@ export async function createPhase(
       projectId,
     ]);
     if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const id = `ph_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
     try {
       await client.query(
@@ -272,7 +283,7 @@ export async function createPhase(
 
 export async function updatePhase(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectPhaseActor,
   projectId: string,
   input: PhasePatch,
 ): Promise<PhasesResult | PhaseServiceError> {
@@ -283,6 +294,11 @@ export async function updatePhase(
     return { code: "PHASE_WEIGHT_REQUIRED", message: "Težina faze mora biti ≥ 1." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const project = await client.query("SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2", [
+      actor.companyId, projectId,
+    ]);
+    if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const phase = await client.query<{ id: string; status: string; progress_pct: number }>(
       `SELECT id, status, progress_pct FROM public.project_phases
         WHERE company_id = $1 AND project_id = $2 AND id = $3`,
@@ -356,7 +372,7 @@ export async function updatePhase(
 
 export async function addPhaseDependency(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectPhaseActor,
   projectId: string,
   input: PhaseDependencyInput,
 ): Promise<PhasesResult | PhaseServiceError> {
@@ -367,6 +383,11 @@ export async function addPhaseDependency(
     return { code: "VALIDATION_FAILED", message: "Faza ne može zavisiti od same sebe." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const project = await client.query("SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2", [
+      actor.companyId, projectId,
+    ]);
+    if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     /*
      * Ciklus se provjerava OVDJE, ne trigerom: rekurzivni triger bi dao poruku „constraint“ ili
      * beskonačnu petlju, a čovjeku treba rečenica koja kaže šta je problem.
@@ -416,7 +437,7 @@ export async function addPhaseDependency(
 /** Ručni % po fazi (§3 `PUT /api/projects/:id/progress`). */
 export async function setPhaseProgress(
   pool: Pool,
-  actor: { userId: string; companyId: string; roles: Parameters<typeof can>[0] },
+  actor: ProjectPhaseActor,
   projectId: string,
   phases: Array<{ id: string; progressPct: number }>,
 ): Promise<PhasesResult | PhaseServiceError> {
@@ -424,6 +445,11 @@ export async function setPhaseProgress(
     return { code: "FORBIDDEN", message: "Nemate pravo upravljanja projektom." };
   }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
+    const project = await client.query("SELECT 1 FROM public.projects WHERE company_id = $1 AND id = $2", [
+      actor.companyId, projectId,
+    ]);
+    if (!project.rows[0]) return { code: "NOT_FOUND", message: "Projekat nije pronađen." };
+    if (!isProjectInScope(actor, projectId)) return projectScopeFailure();
     const source = await projectProgressSource(client, actor.companyId, projectId);
     if (source === "BOQ") {
       return {
