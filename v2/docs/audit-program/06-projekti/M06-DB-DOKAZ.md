@@ -39,7 +39,10 @@ Iz istog `v2/apps/web/` shell-a pokrenuti svaku naredbu. `it()` je broj očekiva
 | `f9-sync.integration.test.ts` | 23 | `REQUIRE_DB_TESTS=1 node scripts/run-tests.mjs src/server/f9-sync.integration.test.ts` |
 | `m06-project-scope.integration.test.ts` | 7 | `REQUIRE_DB_TESTS=1 node scripts/run-tests.mjs src/server/m06-project-scope.integration.test.ts` |
 
-Zeleni M06 DB output: `7 passed, 0 failed, 0 skipped (7 executed; 7 total in 1 integration suites)`. To je **šest DB `it()` testova plus jedan ne-DB test registra ruta** (`enumeriše sve M06 finansijske i pisane rute iz ROUTES sa očekivanom politikom`). Zato matrica/audit kaže „6 DB testova”; to ne znači da fajl ima samo šest `it()` testova. Za svih devet komandi zajedno očekuje se 108 `it()` prolaza, od kojih su 107 DB-zavisni; izvršavati komande pojedinačno da se vidi rezultat svakog fajla.
+- Zeleni M06 DB output: `7 passed, 0 failed, 0 skipped (7 executed; 7 total in 1 integration suites)`.
+- To je **šest DB `it()` testova plus jedan ne-DB test registra ruta**: `enumeriše sve M06 finansijske i pisane rute iz ROUTES sa očekivanom politikom`.
+- Zato matrica/audit kaže „6 DB testova”; to ne znači da fajl ima samo šest `it()` testova.
+- Za svih devet komandi zajedno očekuje se 108 `it()` prolaza (107 DB-zavisnih); komande izvršavati pojedinačno da se vidi rezultat svakog fajla.
 
 ## M06 DB scenariji: S0 crveno naspram očekivanog S2 zelenog
 
