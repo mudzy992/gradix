@@ -43,4 +43,4 @@ D-040 | 2026-11-27 | M05 | Kvar iznad praga ostaje `WAITING_APPROVAL` do završe
 D-041 | 2026-11-27 | M06 | Finansijski pregled PROJECT_MANAGER-a prati sesijski `PROJECTS` opseg; `COMPANY` opseg za PM i vidljivost iznosa `WORKDAY` nisu odlučeni.
 D-042 | 2026-11-27 | M07 | Puni obračun s iznosima izvoze samo OWNER/ADMIN/ACCOUNTANT; PROJECT_MANAGER i SITE_SUPERVISOR mogu izvoziti samo sate, bez iznosa i satnica.
 D-043 | 2026-11-27 | M06 | PROJECT_MANAGER sa sesijskim opsegom PROJECTS mijenja budžet kroz POST /api/projects/:id/budget samo za projekte iz `ctx.projectIds`; dopunjuje D-041 koji uređuje pregled.
-D-044 | 2026-12-02 | M06 | KREĆEMO U KODIRANJE: 6 — vlasnik; obim P1, P2, P3, P5; P4, PM COMPANY opseg i WORKDAY iznosi nisu odobreni.
+D-044 | 2026-11-27 | M06 | KREĆEMO U KODIRANJE: 6 — vlasnik; obim P1, P2, P3, P5; P4, PM COMPANY opseg i WORKDAY iznosi nisu odobreni. (provjeriti)
