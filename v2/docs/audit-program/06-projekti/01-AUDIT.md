@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Kodna osnova S0:** `e7a37910a9c0a651d3d77a059592d755330b399c`.
 
-**S2 status:** implementacija i ne-DB kodne provjere završene; spremno za vlasnikov pregled. M06-F001 ostaje privremeni S0 dok PostgreSQL integracioni test ne prođe. DB/RLS runtime, deploy i pilot nisu provjereni. Ishodi su u [04-MATRICA.md](04-MATRICA.md).
+**S2 status:** implementacija i ne-DB kodne provjere završene; spremno za vlasnikov pregled. M06-F001 ostaje privremeni S0 do potvrde vlasnika; M06-F002 je privremeni S2 prema praznom baseline tijelu. Ciljani PG16 integracioni fajl je 7/7 nakon ispravke; ostali DB testovi, širi RLS runtime, deploy i pilot nisu provjereni. Ishodi su u [04-MATRICA.md](04-MATRICA.md) i [M06-DB-DOKAZ.md](M06-DB-DOKAZ.md).
 
 **Normativno:** [specifikacija 06](../../specs/06-projekti-budzet-troskovi.md) §1.3, §1.7–1.8 i §3; `ODLUKE.md` D-041 i D-043. Pregled obuhvata finansijske GET rute i M6 pisane rute za projekte, troškove, budžet, predmjer, zadatke i dodjele. Poslovna pravila svake faze nisu u cijelosti revidirana.
 
@@ -12,15 +12,9 @@
 
 S2 pokriva sesijski `scope`/`projectIds` u API i servisnom sloju za M06 finansijska čitanja/pisanja, projektne izmjene i faze; postojeći RBAC je očuvan.
 Unit/service, web i mobilne provjere, lint, typecheck i web build su izvršeni (ishodi niže i u [04-MATRICA.md](04-MATRICA.md)).
-Docker nije dostupan, a `DATABASE_URL`/`DATABASE_ADMIN_URL` nisu postavljeni. DB testovi su napisani, ali nisu pokrenuti; tenant-only RLS, PostgreSQL nuspojave, deploy i pilot nisu runtime-provjereni.
+Ciljani M06 integracioni fajl pokrenut je na PostgreSQL 16.16: nakon ispravke prošlo je 7/7 testova. Ostalih osam DB komandi, RLS izvan ovog testa, deploy i pilot nisu provjereni.
 
-Lokalno: iz `v2/` pokrenuti `./infra/scripts/dev-up.sh`, zatim iz `v2/apps/web/` izvršiti:
-
-```sh
-DATABASE_URL='postgresql://gradix_app@127.0.0.1:5432/gradix?schema=public' DATABASE_ADMIN_URL='postgresql://postgres:postgres@127.0.0.1:5432/gradix' REQUIRE_DB_TESTS=1 node scripts/run-tests.mjs src/server/m06-project-scope.integration.test.ts
-```
-
-`dev-up.sh` eksportuje URL-ove samo u svom procesu, zato ih runneru postaviti ponovo. `REQUIRE_DB_TESTS=1` čini preskočen DB test greškom.
+Lokalni DB setup, Windows `psql` napomena i pojedinačne komande su u [M06-DB-DOKAZ.md](M06-DB-DOKAZ.md). `REQUIRE_DB_TESTS=1` čini preskočen DB test greškom; varijable iz `dev-up.sh` u novom shellu treba postaviti ponovo.
 
 ## S0 stanje prije implementacije
 
@@ -58,8 +52,8 @@ DATABASE_URL='postgresql://gradix_app@127.0.0.1:5432/gradix?schema=public' DATAB
 - Postojeći `projects.manage`, `projects.budget.manage` i `projects.costs.book` role gateovi nisu prošireni. `ACCOUNTANT` ostaje čitač, ne knjiži ručni trošak. UI prazna stanja razlikuju prazan sesijski opseg od filtera; nema novih komponenti/obrazaca.
 - Nisu mijenjani `amount` payload, PM `COMPANY` pravilo, WORKDAY iznosi, ugovori, šema baze ni piloti.
 - Na originalnom S0 kodu (`739b27a`) crveni testovi su reprodukovali nalaz: ledger filter nije vratio `FORBIDDEN`; budžet je vratio snapshot; storno je vratio `OK`; project update je vratio projekat; faze su vratile rezultat umjesto odbijanja. Zasebni baseline testovi zatvaranja i ponovnog otvaranja takođe su pali (`Close` vratio snapshot, `reopen` `CONFLICT`, ne `FORBIDDEN`). Originalne servisne datoteke su vraćene nakon poređenja.
-- Nakon podjele testova: `m06-project-scope.read.test.ts`, `.write.test.ts` i `.lifecycle.test.ts` — 3 fajla, 10 passed. `m06-project-scope.integration.test.ts` registruje sve M06 rute; DB testovi nisu pokrenuti bez PostgreSQL-a.
-- Fokusirani M06/projekat UI skup: 10 fajlova prošlo, 8 preskočeno; 41 test prošao, 107 preskočeno. U integracionom fajlu prošao je 1 test bez baze; šest DB testova nije pokrenuto.
+- Nakon podjele testova: `m06-project-scope.read.test.ts`, `.write.test.ts` i `.lifecycle.test.ts` — 3 fajla, 10 passed. `m06-project-scope.integration.test.ts` sadrži registar i šest DB testova; M06-F002 baseline je pao (200, `comments: []`), a nakon ispravke svih 7 testova prolazi (0 skipped).
+- Raniji fokusirani M06/projekat UI skup (prije DB runa): 10 fajlova prošlo, 8 preskočeno; 41 test prošao, 107 preskočeno. U integracionom fajlu prošao je 1 ne-DB test, a šest DB testova bilo je preskočeno.
 - Konačni web paket: 100 fajlova prošlo, 79 preskočeno; 466 testova prošlo, 556 preskočeno. PostgreSQL test-runner: 7 prošlo, 0 palo, 556 preskočeno. DB zaključci i nuspojave ostaju runtime-neprovjereni.
 
 ### P5 — ostale izvršene provjere
@@ -73,7 +67,8 @@ DATABASE_URL='postgresql://gradix_app@127.0.0.1:5432/gradix?schema=public' DATAB
 
 ## Privremeni nalazi i S2 dispozicija
 
-M06-F001 | PRIVREMENI S0 (nije zatvoren) | Zaobilaženje PROJECTS opsega protivno D-041/D-043: servisne/API provjere i unit/service testovi su zeleni, ali PostgreSQL integracioni test nije pokrenut s bazom. F001 ostaje S0 dok DB integracioni test ne prođe. | Dokaz: `v2/apps/web/src/server/project-scope.ts`; M06 read/write/lifecycle service tests; `m06-project-scope.integration.test.ts` (DB nije pokrenut).
+M06-F001 | PRIVREMENI S0 (nije zatvoren) | Zaobilaženje PROJECTS opsega protivno D-041/D-043; ciljani M06 PostgreSQL fajl prolazi nakon ispravke, ali vlasnikova potvrda i šira DB/RLS provjera nisu završene. | Dokaz: `v2/apps/web/src/server/project-scope.ts`; `m06-project-scope.integration.test.ts` (7/7, 0 skipped); vlasnička potvrda na čekanju.
+M06-F002 | PRIVREMENI S2 | GET komentara zadatka van PM PROJECTS opsega vraćao je 200 uz `comments: []`, ne 404 `NOT_FOUND`; uz seed komentar B tijelo je i dalje prazno. | Dokaz: baseline DB izlaz u `M06-DB-DOKAZ.md`; popravka u `task-service.ts` i `tasks/[id]/comments/route.ts`.
 
 ## Kontrole i otvorena pitanja
 
@@ -81,4 +76,4 @@ M06-F001 | PRIVREMENI S0 (nije zatvoren) | Zaobilaženje PROJECTS opsega protivn
 - Projektni GET i pisani scope ne oslanjaju se na DB RLS; tenanta štiti `withCompany`/RLS, a PROJECTS skup mora provjeriti API/servis.
 - PM `scope=COMPANY` i dalje nije odlučen za finansijski pregled. D-043 uređuje samo PM-a sa `scope=PROJECTS` na POST budžeta; ne proširivati to na COMPANY bez odluke.
 - Vidljivost pojedinačnog i agregatnog `WORKDAY` iznosa ostaje vlasnička odluka iz D-041/spec 07; ne zaključivati iz samog `projects.costs.view`.
-- M06-F001 ostaje privremeni S0: unit/service testovi su zeleni, ali DB integracioni test nije pokrenut s PostgreSQL-om. PM `COMPANY` i WORKDAY iznosi ostaju otvorene odluke; prije bilo kakvog pilota potreban je vlasnički live-review.
+- M06-F001 ostaje privremeni S0 do vlasničkog pregleda: ciljani PostgreSQL fajl je 7/7 nakon F002 ispravke. PM `COMPANY` i WORKDAY iznosi ostaju otvorena pitanja; prije pilota potreban je vlasnički live-review.

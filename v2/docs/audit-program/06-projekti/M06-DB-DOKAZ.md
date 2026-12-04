@@ -2,7 +2,7 @@
 
 ## Status i siguran način rada
 
-- M06-F001 ostaje privremeni S0. DB testovi nisu pokrenuti jer Docker/PostgreSQL nije bio dostupan; RLS runtime, deploy i pilot nisu provjereni.
+- M06-F001 ostaje privremeni S0 do potvrde vlasnika. M06-F002 je privremeni S2: baseline sa seed komentarom B vratio je `comments: []`; nakon ispravke M06 fajl prolazi 7/7. Širi RLS runtime, deploy i pilot nisu provjereni.
 - Matrica ima 30 DB-zavisnih `COVERED` redova (31 DB test-referencu) iz devet integracionih fajlova.
 - Testovi prave i brišu privremene baze. Koristiti samo lokalni, odbacivi PostgreSQL 16 i lokalne URL-ove; `DATABASE_ADMIN_URL` mora dozvoliti CREATE/DROP DATABASE. Nikad ne koristiti produkciju i ne mijenjati `.env`.
 - `REQUIRE_DB_TESTS=1` čini svaki preskočeni integracioni test greškom. Ne bilježiti prolaz ako je exit code različit od nule ili je `skipped > 0`.
@@ -16,14 +16,18 @@ cd /home/user/gradix/v2
 ./infra/scripts/dev-up.sh
 ```
 
-U novom shellu postaviti URL-ove — export iz `dev-up.sh` ne prelazi u drugi proces — i potvrditi PostgreSQL 16:
+`dev-up.sh` ne izvozi varijable nazad u terminal koji ga je pozvao. Njegov `AUTH_SECRET` služi samo procesima unutar skripte, a podrazumijevani `SEED_PASSWORD` nije exportan. U novom shellu postaviti samostalno URL-ove, lozinku lokalne DB role i tajnu za razvoj:
 
 ```sh
 cd /home/user/gradix/v2/apps/web
-export DATABASE_URL='postgresql://gradix_app@127.0.0.1:5432/gradix?schema=public'
 export DATABASE_ADMIN_URL='postgresql://postgres:postgres@127.0.0.1:5432/gradix'
+psql "$DATABASE_ADMIN_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE gradix_app PASSWORD 'gradix_app';"
+export DATABASE_URL='postgresql://gradix_app:gradix_app@127.0.0.1:5432/gradix?schema=public'
+export AUTH_SECRET='lokalni-razvoj-secret-min-32-znaka-123456'
 psql "$DATABASE_ADMIN_URL" -Atc 'SHOW server_version;'
 ```
+
+Ovo su samo lokalne razvojne vrijednosti — ne koristiti na produkciji i ne upisivati u `.env`. Na Windows PowerShellu, ako `psql` nije u `PATH`, pozvati `& "$env:ProgramFiles\PostgreSQL\16\bin\psql.exe"` uz iste argumente (prilagoditi instalacijsku putanju/verziju).
 
 Iz istog `v2/apps/web/` shell-a pokrenuti svaku naredbu. `it()` je broj očekivanih testova tog fajla; runner treba prijaviti toliko `passed`, nula `failed` i nula `skipped`:
 
@@ -39,14 +43,14 @@ Iz istog `v2/apps/web/` shell-a pokrenuti svaku naredbu. `it()` je broj očekiva
 | `f9-sync.integration.test.ts` | 23 | `REQUIRE_DB_TESTS=1 node scripts/run-tests.mjs src/server/f9-sync.integration.test.ts` |
 | `m06-project-scope.integration.test.ts` | 7 | `REQUIRE_DB_TESTS=1 node scripts/run-tests.mjs src/server/m06-project-scope.integration.test.ts` |
 
-- Zeleni M06 DB output: `7 passed, 0 failed, 0 skipped (7 executed; 7 total in 1 integration suites)`.
-- To je **šest DB `it()` testova plus jedan ne-DB test registra ruta**: `enumeriše sve M06 finansijske i pisane rute iz ROUTES sa očekivanom politikom`.
-- Zato matrica/audit kaže „6 DB testova”; to ne znači da fajl ima samo šest `it()` testova.
-- Za svih devet komandi zajedno očekuje se 108 `it()` prolaza (107 DB-zavisnih); komande izvršavati pojedinačno da se vidi rezultat svakog fajla.
+- Baseline M06-F002 run prije ispravke: `6 passed, 1 failed, 0 skipped (7 executed; 7 total in 1 integration suites)`. Uz seed komentar `Testni komentar projekta B`, GET je vratio HTTP 200 i `{"success":true,"data":{"comments":[]}}`; sadržaj nije vraćen.
+- Nakon ispravke: `7 passed, 0 failed, 0 skipped (7 executed; 7 total in 1 integration suites)`. Isti GET vraća HTTP 404 i kod `NOT_FOUND`.
+- Fajl ima **šest DB `it()` testova plus jedan ne-DB test registra ruta**: `enumeriše sve M06 finansijske i pisane rute iz ROUTES sa očekivanom politikom`.
+- Za svih devet komandi zajedno očekuje se 108 `it()` prolaza (107 DB-zavisnih); u ovoj provjeri je pokrenut samo M06 fajl, ostalih osam komandi nisu izvršene.
 
 ## M06 DB scenariji: S0 crveno naspram očekivanog S2 zelenog
 
-Crveni rezultati su predikcije po kodu S0, **nisu izvršeni DB rezultati**. Zeleno se može potvrditi samo stvarnim runom iznad.
+Crveni ishodi za ranije S0 scenarije su predikcije po kodu S0, ne izvršeni DB rezultati. M06-F002 baseline crveno i rezultat nakon ispravke iznad su stvarni PostgreSQL 16 izlazi.
 
 | Tačan `it()` naslov | S0 — očekivano crveno / kontrola | S2 — očekivano zeleno |
 |---|---|---|
@@ -66,6 +70,6 @@ Crveni rezultati su predikcije po kodu S0, **nisu izvršeni DB rezultati**. Zele
 | M06-017/019/024 | `PROJECTS van opsega: budžet POST i storno odbijeni bez nuspojava` | PM budget A=200/revision 2, OWNER/ADMIN budget B=200; PM reverse A=200/OK. |
 | M06-018 | Isti integration `it()` **i** `odbija novu reviziju budžeta van opsega prije zaključavanja ili INSERT-a` iz `m06-project-scope.write.test.ts` | PM budget B=403; nema budžetskog upisa, audita ni notifikacije. |
 | M06-025 | Isti integration `it()` **i** `odbija storno reda drugog projekta prije lock-a, novog reda, UPDATE-a ili audita` iz `m06-project-scope.write.test.ts` | Reverse B=403; original/ledger/audit/notifikacije ostaju nepromijenjeni. |
-| M06-084 | Isti naslov gore **i** `retry izvora nakon storna ne vraća poništeni trošak u knjigu` iz `project-close-storno.integration.test.ts` | Prvi test potvrđuje dozvoljeni PM API reverse; drugi potvrđuje REVERSED original, jedan POSTED zamjenski red i da retry ne duplira aktivni trošak. Oba su DB-zavisna i nisu pokrenuta. |
+| M06-084 | Isti naslov gore **i** `retry izvora nakon storna ne vraća poništeni trošak u knjigu` iz `project-close-storno.integration.test.ts` | Prvi test potvrđuje dozvoljeni PM API reverse (prošao u M06 DB runu); drugi potvrđuje REVERSED original, jedan POSTED zamjenski red i da retry ne duplira aktivni trošak (nije pokrenut u ovoj provjeri). |
 
 Svi redovi iz tražene grupe imaju odgovarajuću `it()` provjeru i ostaju `COVERED`; status znači „test postoji”, ne DB runtime prolaz. Nije vraćen nijedan od ovih redova u `NOT_IMPLEMENTED`. Zaokruživanje i detalji su u `04-MATRICA.md`.
