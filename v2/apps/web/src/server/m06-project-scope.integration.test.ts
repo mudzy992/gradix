@@ -482,9 +482,15 @@ describeDb("M06 PROJECTS scope — finansijska čitanja, pisanja i agregati", ()
     expect(tasksB.status).toBe(200);
     const tasksBBody = await tasksB.json() as ApiEnvelope<{ tasks: Array<{ id: string }> }>;
     expect(tasksBBody.success && tasksBBody.data.tasks).toEqual([]);
+    await admin.query(
+      `INSERT INTO public.task_comments (id, company_id, task_id, author_id, body)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [`tcm_m06_b_${RUN}`, COMPANY, TASK_B, OWNER, "Testni komentar projekta B"],
+    );
     const commentsB = await listTaskCommentsRoute(request(`/api/tasks/${TASK_B}/comments`, cookiePm), { params: Promise.resolve({ id: TASK_B }) });
     const commentsBBody = await commentsB.clone().json() as ApiEnvelope<{ comments: Array<{ body: string }> }>;
     console.info(`[M06-F002] GET /api/tasks/${TASK_B}/comments: status=${commentsB.status}; body=${JSON.stringify(commentsBBody)}`);
+    expect(commentsBBody.success ? commentsBBody.data.comments : []).toEqual([]);
     expect(commentsB.status).toBe(404);
     expect(await codeOf(commentsB)).toBe("NOT_FOUND");
 

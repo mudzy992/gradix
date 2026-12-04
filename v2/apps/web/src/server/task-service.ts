@@ -332,6 +332,13 @@ export async function listTaskComments(
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
     const params: unknown[] = [actor.companyId, taskId];
     const scope = taskScope(actor, params);
+    const task = await client.query(
+      `SELECT 1 FROM public.project_tasks t
+        WHERE t.company_id = $1 AND t.id = $2 AND ${scope}`,
+      params,
+    );
+    if (!task.rows[0]) return { code: "NOT_FOUND", message: "Zadatak nije pronađen." };
+
     const rows = await client.query(
       `SELECT c.id, c.task_id, c.author_id,
               COALESCE(u.first_name || ' ' || u.last_name, u.email) AS author_name,

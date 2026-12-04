@@ -31,6 +31,7 @@ export async function GET(request: NextRequest, { params }: Params): Promise<Res
     );
     if ("code" in result) {
       if (result.code === "FORBIDDEN") return fail("FORBIDDEN", result.message);
+      if (result.code === "NOT_FOUND") return fail("NOT_FOUND", result.message);
       return fail("VALIDATION_FAILED", result.message);
     }
     return ok({ comments: result });
