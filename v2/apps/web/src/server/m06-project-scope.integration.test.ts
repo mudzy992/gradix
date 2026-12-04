@@ -483,6 +483,8 @@ describeDb("M06 PROJECTS scope — finansijska čitanja, pisanja i agregati", ()
     const tasksBBody = await tasksB.json() as ApiEnvelope<{ tasks: Array<{ id: string }> }>;
     expect(tasksBBody.success && tasksBBody.data.tasks).toEqual([]);
     const commentsB = await listTaskCommentsRoute(request(`/api/tasks/${TASK_B}/comments`, cookiePm), { params: Promise.resolve({ id: TASK_B }) });
+    const commentsBBody = await commentsB.clone().json() as ApiEnvelope<{ comments: Array<{ body: string }> }>;
+    console.info(`[M06-F002] GET /api/tasks/${TASK_B}/comments: status=${commentsB.status}; body=${JSON.stringify(commentsBBody)}`);
     expect(commentsB.status).toBe(404);
     expect(await codeOf(commentsB)).toBe("NOT_FOUND");
 
