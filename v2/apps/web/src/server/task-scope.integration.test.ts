@@ -65,7 +65,8 @@ run("task scope — lista, brojači, izmjena i komentari pod RLS", () => {
     expect((await CREATE(req("/api/tasks","POST",{title:"Nedozvoljeno",projectId:"ts-p2"}))).status).toBe(403);
     expect((await COMMENT(req("/api/tasks/ts-t2/comments","POST",{body:"Ne"}),{params:Promise.resolve({id:"ts-t2"})})).status).toBe(404);
     const comments=await COMMENTS(req("/api/tasks/ts-t2/comments"),{params:Promise.resolve({id:"ts-t2"})});
-    expect((await comments.json() as {data:{comments:unknown[]}}).data.comments).toEqual([]);
+    expect(comments.status).toBe(404);
+    expect(await comments.json()).toMatchObject({success:false,error:{code:"NOT_FOUND"}});
   });
   it("opseg se primjenjuje na listu i sve brojače, bez premošćavanja query projektom", async () => {
     const all = await listTasks(app, owner, {}); expect("tasks" in all && all.tasks.map(x=>x.id).sort()).toEqual(["ts-t1","ts-t2"]);
