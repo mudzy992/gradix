@@ -21,11 +21,29 @@ const describeDb = appUrl && adminUrl ? describe : describe.skip;
 const RUN = randomUUID().replace(/-/g, "").slice(0, 10);
 const CO = `cmp_ja_${RUN}`;
 const OTHER = `cmp_jax_${RUN}`;
-const DATE = "2026-11-18";
-const WEEK = weekStartFromWorkDate(DATE);
-const STARTED = "2026-11-18T07:00:00.000Z";
-const ENDED = "2026-11-18T15:00:00.000Z";
 const RATE = 2500n;
+
+async function utcTodayWorkInterval(pool: Pool, company: string) {
+  const result = await pool.query<{ utc_now: Date; business_date: string; day_start: Date }>(
+    `WITH instant AS MATERIALIZED (SELECT clock_timestamp() AS utc_now)
+     SELECT instant.utc_now,
+            (instant.utc_now AT TIME ZONE c.timezone)::date::text AS business_date,
+            ((instant.utc_now AT TIME ZONE c.timezone)::date::timestamp AT TIME ZONE c.timezone) AS day_start
+       FROM public.companies c CROSS JOIN instant
+      WHERE c.id = $1`,
+    [company],
+  );
+  const { utc_now, business_date, day_start } = result.rows[0]!;
+  const endedAt = utc_now.getTime();
+  // The fixture company is UTC; clamp to UTC midnight so day one never starts last month.
+  const startedAt = Math.max(day_start.getTime(), endedAt - 8 * 60 * 60 * 1000);
+  return {
+    date: business_date,
+    week: weekStartFromWorkDate(business_date),
+    startedAt: new Date(startedAt).toISOString(),
+    endedAt: utc_now.toISOString(),
+  };
+}
 const ownerId = `usr_ja_own_${RUN}`;
 const workerUserId = `usr_ja_wrk_${RUN}`;
 const foremanUserId = `usr_ja_ss_${RUN}`;
@@ -43,11 +61,13 @@ const otherAct = { userId: otherId, companyId: OTHER, roles: ["OWNER"] as Role[]
 
 describeDb("journey A project lifecycle", () => {
   const dbAdmin = new Pool({ connectionString: adminUrl, max: 2 });
-  const dbApp = new Pool({ connectionString: appUrl, max: 4 });
+  // Keep timestamp text casts aligned with the UTC company period in this fixture.
+  const dbApp = new Pool({ connectionString: appUrl, max: 4, options: "-c timezone=UTC" });
 
   beforeAll(async () => {
     await dbAdmin.query(
-      `INSERT INTO public.companies (id, name, slug) VALUES ($1, 'JA', $2), ($3, 'JAX', $4)`,
+      `INSERT INTO public.companies (id, name, slug, timezone)
+       VALUES ($1, 'JA', $2, 'UTC'), ($3, 'JAX', $4, 'UTC')`,
       [CO, `ja-${RUN}`, OTHER, `jax-${RUN}`],
     );
     await dbAdmin.query(
@@ -105,6 +125,7 @@ describeDb("journey A project lifecycle", () => {
   };
 
   it("projekat, dodjela, rad, odobrenje, knjiženje i pregled ostaju jedan lanac", async () => {
+    const { date: DATE, week: WEEK, startedAt: STARTED, endedAt: ENDED } = await utcTodayWorkInterval(dbAdmin, CO);
     const cookie = `${ACCESS_COOKIE}=${issueAccessToken({
       sub: workerUserId, sid: `ses_ja_${RUN}`, companyId: CO,
     })}`;
