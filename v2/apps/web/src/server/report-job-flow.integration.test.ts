@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client, Pool } from "pg";
+import { bootstrapTestRoles } from "../test/roles-bootstrap";
 import PgBoss from "pg-boss";
 import { DeleteObjectCommand, HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { NextRequest } from "next/server";
@@ -36,7 +37,7 @@ run("report jobs: API, pg-boss worker i S3-compatible adapter",()=>{
   const bucket=realEndpoint ? process.env.REPORT_FLOW_MINIO_BUCKET : "gradix-v2";
   beforeAll(async()=>{
     await root.connect(); await root.query(`CREATE DATABASE ${name}`); await admin.connect();
-    await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql",import.meta.url)),"utf8"));
+    await bootstrapTestRoles(adminUrl!, admin, readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql",import.meta.url)),"utf8"));
     for (const dir of readdirSync(migrations).sort()) await admin.query(readFileSync(`${migrations}/${dir}/migration.sql`,"utf8"));
     await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/grants.sql",import.meta.url)),"utf8"));
     await admin.query("INSERT INTO public.companies(id,name,slug) VALUES ('flow-a','A','flow-a'),('flow-b','B','flow-b')");

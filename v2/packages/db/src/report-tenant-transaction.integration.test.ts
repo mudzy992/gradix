@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client, Pool } from "pg";
+import { bootstrapTestRoles } from "./test-support/roles-bootstrap";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { companyId, withCompany, withCompanyTransactionContext } from "./tenant";
 
@@ -18,7 +19,7 @@ run("tenant transakcija report workera", () => {
   const other=new Pool({connectionString:runtimeUrl.toString()});
   beforeAll(async () => {
     await root.connect(); await root.query(`CREATE DATABASE ${name}`); await admin.connect();
-    await admin.query(readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql",import.meta.url)),"utf8"));
+    await bootstrapTestRoles(adminUrl!, admin, readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql",import.meta.url)),"utf8"));
     for (const dir of readdirSync(migrations).sort()) await admin.query(readFileSync(`${migrations}/${dir}/migration.sql`,"utf8"));
     await admin.query(readFileSync(fileURLToPath(new URL("../bootstrap/grants.sql",import.meta.url)),"utf8"));
     await admin.query("INSERT INTO public.companies(id,name,slug) VALUES ('a','A','report-tx-a'),('b','B','report-tx-b')");

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client, Pool, type PoolClient } from "pg";
+import { bootstrapTestRoles } from "./test-support/roles-bootstrap";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const adminUrl = process.env.DATABASE_ADMIN_URL;
@@ -19,7 +20,7 @@ run("WebAuthn RLS u stvarnoj bazi", () => {
   const app = new Pool({ connectionString: runtimeUrl.toString(), max: 1 });
   beforeAll(async () => {
     await root.connect(); await root.query(`CREATE DATABASE ${name}`); await admin.connect();
-    await admin.query(readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql", import.meta.url)), "utf8"));
+    await bootstrapTestRoles(adminUrl!, admin, readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql", import.meta.url)), "utf8"));
     for (const dir of readdirSync(migrations).sort()) await admin.query(readFileSync(`${migrations}/${dir}/migration.sql`, "utf8"));
     await admin.query(readFileSync(fileURLToPath(new URL("../bootstrap/grants.sql", import.meta.url)), "utf8"));
     await admin.query(`INSERT INTO users(id,email,password_hash,first_name,last_name) VALUES

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client, Pool } from "pg";
+import { bootstrapTestRoles } from "../test/roles-bootstrap";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { REPORT_DEFINITIONS, type ReportKey } from "@gradix/domain";
 import { createReportJob } from "./report-job-create";
@@ -38,7 +39,7 @@ run("izvršavanje report joba u tenant transakciji", () => {
   };
   beforeAll(async () => {
     await root.connect(); await root.query(`CREATE DATABASE ${name}`); await admin.connect();
-    await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql",import.meta.url)),"utf8"));
+    await bootstrapTestRoles(adminUrl!, admin, readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql",import.meta.url)),"utf8"));
     for (const dir of readdirSync(migrations).sort()) await admin.query(readFileSync(`${migrations}/${dir}/migration.sql`,"utf8"));
     await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/grants.sql",import.meta.url)),"utf8"));
     await admin.query("INSERT INTO public.companies(id,name,slug) VALUES ('a','A','run-a'),('b','B','run-b')");

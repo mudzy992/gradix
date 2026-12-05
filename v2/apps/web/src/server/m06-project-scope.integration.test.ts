@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client, Pool } from "pg";
+import { bootstrapTestRoles } from "../test/roles-bootstrap";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { ROUTES } from "@gradix/contracts";
@@ -195,7 +196,7 @@ describeDb("M06 PROJECTS scope — finansijska čitanja, pisanja i agregati", ()
     await root.query(`CREATE DATABASE "${DB}"`);
     await root.end();
 
-    await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql", import.meta.url)), "utf8"));
+    await bootstrapTestRoles(adminUrl!, admin, readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql", import.meta.url)), "utf8"));
     for (const dir of readdirSync(migrations).sort()) {
       await admin.query(readFileSync(`${migrations}/${dir}/migration.sql`, "utf8"));
     }

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
+import { bootstrapTestRoles } from "./test-support/roles-bootstrap";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const adminUrl = process.env.DATABASE_ADMIN_URL;
@@ -20,7 +21,7 @@ describeDb("F11 temeljna migracija", () => {
     await root.connect();
     await root.query(`CREATE DATABASE ${database}`);
     await db.connect();
-    await db.query(readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql", import.meta.url)), "utf8"));
+    await bootstrapTestRoles(adminUrl!, db, readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql", import.meta.url)), "utf8"));
     for (const dir of readdirSync(migrations).sort().filter((name) => name < target)) {
       await db.query(readFileSync(`${migrations}/${dir}/migration.sql`, "utf8"));
     }

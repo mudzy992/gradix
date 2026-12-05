@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { readdirSync,readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
+import { bootstrapTestRoles } from "../test/roles-bootstrap";
 import argon2 from "argon2";
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
 
@@ -25,7 +26,7 @@ describeDb('čisti pilot reset na izolovanoj bazi',()=>{
   });
   beforeAll(async()=>{
     await root.connect();await root.query(`CREATE DATABASE ${name}`);await db.connect();
-    await db.query(readFileSync(`${bootstrap}/roles.sql`,'utf8'));
+    await bootstrapTestRoles(adminUrl!, db, readFileSync(`${bootstrap}/roles.sql`,'utf8'));
     for(const dir of readdirSync(migrations).sort()) await db.query(readFileSync(`${migrations}/${dir}/migration.sql`,'utf8'));
     await db.query(readFileSync(`${bootstrap}/grants.sql`,'utf8'));
     await db.query("INSERT INTO companies(id,name,slug) VALUES('old','Old demo','old-demo')");
@@ -86,7 +87,7 @@ describeDb('čisti pilot reset na izolovanoj bazi',()=>{
     });
     try {
       await root.query(`CREATE DATABASE "${nonPilotName}"`);created=true;await nonPilot.connect();
-      await nonPilot.query(readFileSync(`${bootstrap}/roles.sql`,'utf8'));
+      await bootstrapTestRoles(adminUrl!, nonPilot, readFileSync(`${bootstrap}/roles.sql`,'utf8'));
       for(const dir of readdirSync(migrations).sort()) await nonPilot.query(readFileSync(`${migrations}/${dir}/migration.sql`,'utf8'));
       await nonPilot.query(readFileSync(`${bootstrap}/grants.sql`,'utf8'));
       await nonPilot.query("INSERT INTO companies(id,name,slug) VALUES('old_nonpilot','Old staging','old-staging')");

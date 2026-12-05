@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
+import { bootstrapTestRoles } from "./test-support/roles-bootstrap";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const adminUrl=process.env.DATABASE_ADMIN_URL;
@@ -19,7 +20,7 @@ describeDb("Sweep 2B migracija rezervacija akontacija",()=>{
   beforeAll(async()=>{
     await root.connect(); await root.query(`CREATE ROLE ${role} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
     await root.query(`CREATE DATABASE ${database}`); await db.connect();
-    await db.query(readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql",import.meta.url)),"utf8"));
+    await bootstrapTestRoles(adminUrl!, db, readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql",import.meta.url)),"utf8"));
     for(const dir of readdirSync(migrations).sort().filter(name=>name<target))
       await db.query(readFileSync(`${migrations}/${dir}/migration.sql`,"utf8"));
     await db.query("INSERT INTO public.companies(id,name,slug) VALUES('a','A','s2ba'),('b','B','s2bb')");

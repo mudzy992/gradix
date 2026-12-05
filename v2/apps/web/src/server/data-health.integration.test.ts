@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client, Pool } from "pg";
+import { bootstrapTestRoles } from "../test/roles-bootstrap";
 import { companyId, withCompany } from "@gradix/db";
 import { dashboardAssignedProjects } from "./dashboard-scope";
 import { listWorkdaysForReview, resolveViewerWorkerId } from "./workday-review";
@@ -39,7 +40,7 @@ describeDb("data health pod stvarnim RLS-om", () => {
   const actor = {userId:"dh-u",companyId:"dh-a",roles:["OWNER"],scope:"COMPANY" as const,projectIds:null};
   beforeAll(async () => {
     await root.connect(); await root.query(`CREATE DATABASE ${database}`); await admin.connect();
-    await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql", import.meta.url)),"utf8"));
+    await bootstrapTestRoles(adminUrl!, admin, readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql", import.meta.url)),"utf8"));
     for (const dir of readdirSync(migrations).sort()) await admin.query(readFileSync(`${migrations}/${dir}/migration.sql`,"utf8"));
     await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/grants.sql", import.meta.url)),"utf8"));
     await admin.query("INSERT INTO public.companies(id,name,slug) VALUES ('dh-a','A','dh-a'),('dh-b','B','dh-b')");

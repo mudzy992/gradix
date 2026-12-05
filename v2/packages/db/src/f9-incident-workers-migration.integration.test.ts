@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
+import { bootstrapTestRoles } from "./test-support/roles-bootstrap";
 import { describe, expect, it } from "vitest";
 
 const adminUrl=process.env.DATABASE_ADMIN_URL;
@@ -16,7 +17,7 @@ describeDb("F9 migracija učesnika incidenta na postojećoj bazi",()=>{
     url.pathname=`/${name}`; const db=new Client(url.toString());
     try {
       await db.connect();
-      await db.query(readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql",import.meta.url)),"utf8"));
+      await bootstrapTestRoles(adminUrl!, db, readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql",import.meta.url)),"utf8"));
       for(const dir of readdirSync(migrations).sort().filter(d=>d<target)) await db.query(readFileSync(`${migrations}/${dir}/migration.sql`,"utf8"));
       await db.query("INSERT INTO companies(id,name,slug) VALUES ('a','A','f9-workers-a'),('b','B','f9-workers-b')");
       await db.query("INSERT INTO users(id,email,first_name,last_name,password_hash) VALUES ('u','f9-workers@test.example','A','B','x')");

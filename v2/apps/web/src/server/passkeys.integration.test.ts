@@ -2,6 +2,7 @@ import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto"
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client, Pool } from "pg";
+import { bootstrapTestRoles } from "../test/roles-bootstrap";
 import argon2 from "argon2";
 import { NextRequest } from "next/server";
 import { totpCode, totpStep } from "@gradix/domain/server";
@@ -56,7 +57,7 @@ run("Passkeys HTTP + RLS + stvarna WebAuthn kriptografija",()=>{
   beforeAll(async()=>{
     vi.stubEnv("AUTH_SECRET","test-secret-with-at-least-32-characters");vi.stubEnv("AUTH_LOGIN_LIMIT","50");vi.stubEnv("APP_URL","http://localhost:3000");vi.stubEnv("NEXT_PUBLIC_APP_URL","");resetConfigForTests();vi.mocked(getVerifiedPool).mockResolvedValue(app);
     await root.connect();await root.query(`CREATE DATABASE ${name}`);await admin.connect();
-    await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql",import.meta.url)),"utf8"));
+    await bootstrapTestRoles(adminUrl!, admin, readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/roles.sql",import.meta.url)),"utf8"));
     for(const dir of readdirSync(migrations).sort())await admin.query(readFileSync(`${migrations}/${dir}/migration.sql`,"utf8"));
     await admin.query(readFileSync(fileURLToPath(new URL("../../../../packages/db/bootstrap/grants.sql",import.meta.url)),"utf8"));
     const hash=await argon2.hash("TestPassword123");

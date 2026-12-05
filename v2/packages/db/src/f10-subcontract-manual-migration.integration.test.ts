@@ -1,6 +1,7 @@
 import { readdirSync,readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
+import { bootstrapTestRoles } from "./test-support/roles-bootstrap";
 import { describe,expect,it } from "vitest";
 const adminUrl=process.env.DATABASE_ADMIN_URL;
 const describeDb=adminUrl ? describe : describe.skip;
@@ -11,7 +12,7 @@ describeDb("F10A-3 upgrade",()=>{
     const name=`f10_sub_${process.pid}_${Date.now()}`,url=new URL(adminUrl!); url.pathname="/postgres";
     const root=new Client(url.toString()); await root.connect(); await root.query(`CREATE DATABASE ${name}`); url.pathname=`/${name}`; const db=new Client(url.toString());
     try {
-      await db.connect(); await db.query(readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql",import.meta.url)),"utf8"));
+      await db.connect(); await bootstrapTestRoles(adminUrl!, db, readFileSync(fileURLToPath(new URL("../bootstrap/roles.sql",import.meta.url)),"utf8"));
       for(const dir of readdirSync(migrations).sort().filter(d=>d<target)) await db.query(readFileSync(`${migrations}/${dir}/migration.sql`,"utf8"));
       await db.query("INSERT INTO companies(id,name,slug) VALUES ('a','A','sub-upgrade-a'),('b','B','sub-upgrade-b')");
       await db.query("INSERT INTO users(id,email,first_name,last_name,password_hash) VALUES ('u','sub-upgrade@test.example','A','B','x')");
