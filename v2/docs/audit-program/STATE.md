@@ -12,6 +12,7 @@
 - Ostalih osam DB komandi, širi RLS runtime, deploy i pilot nisu provjereni.
 - Postojeći role gateovi nisu prošireni; PM `COMPANY` opseg i WORKDAY iznosi ostaju neriješeni.
 - D-044 je vraćen na tekst iz `739b27a`, uz datum `2026-11-27` i oznaku `(provjeriti)`.
+- Mobilni test `material-issue.screen` pada; zaseban CI korak ga izoluje; glavni korak isključuje `@gradix/mobile` (privremeni vlasnički izuzetak).
 
 ## Sljedeće
 1. Vlasnik potvrđuje privremenu S2 težinu M06-F002 i pregled projektnih opsega.
