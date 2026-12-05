@@ -1,4 +1,4 @@
-import { Client } from "pg";
+import { Client, type Pool } from "pg";
 
 // Stable two-part key shared with packages/db/src/test-support/roles-bootstrap.ts.
 const LOCK_NAMESPACE = 0x47524144;
@@ -18,7 +18,7 @@ function isConcurrentTupleUpdate(error: unknown): boolean {
  */
 export async function bootstrapTestRoles(
   rootConnectionString: string | URL,
-  database: Client,
+  database: Client | Pool,
   sql: string,
 ): Promise<void> {
   const lockUrl = new URL(rootConnectionString.toString());
