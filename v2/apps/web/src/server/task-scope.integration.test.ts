@@ -101,8 +101,8 @@ run("task scope — lista, brojači, izmjena i komentari pod RLS", () => {
     expect(await saveTask(app, supervisor, {id:"ts-t1",status:"DONE"}, true)).toMatchObject({status:"DONE"});
   });
   it("ne otkriva i ne upisuje komentare izvan opsega ili tenanta", async () => {
-    expect(await listTaskComments(app, project, "ts-t2")).toEqual([]);
-    expect(await listTaskComments(app, project, "ts-tb")).toEqual([]);
+    expect(await listTaskComments(app, project, "ts-t2")).toMatchObject({code:"NOT_FOUND"});
+    expect(await listTaskComments(app, project, "ts-tb")).toMatchObject({code:"NOT_FOUND"});
     expect(await listTaskComments(app, project, "ts-t1")).toMatchObject([{id:"ts-c1"}]);
     expect(await addTaskComment(app, project, "ts-t2", "Ne", null)).toMatchObject({code:"NOT_FOUND"});
     expect(await addTaskComment(app, project, "ts-tb", "Ne", null)).toMatchObject({code:"NOT_FOUND"});
