@@ -11,21 +11,13 @@
  * Pravilo koje ide uz tabelu: **ADMIN ne dira OWNER-a i ne dira sebe.** To nije dozvola nego
  * zaštita od zaključavanja firme bez vlasnika — zato se provjerava u servisu, ne u UI-u.
  */
-import { ROLE_NAMES } from "@/lib/labels";
+import { ROLE_NAMES } from "../lib/labels";
+import type { Role as LabelRole } from "../lib/labels";
 /** Opseg članstva — izvor je `@gradix/domain`, ovdje se samo re-izvozi za rute i servis. */
 export type { Scope } from "@gradix/domain";
 export { SCOPES, SCOPE_LABELS, isScope } from "@gradix/domain";
 
-export type Role =
-  | "OWNER"
-  | "ADMIN"
-  | "PROJECT_MANAGER"
-  | "SITE_SUPERVISOR"
-  | "WORKER"
-  | "DRIVER"
-  | "MACHINE_OPERATOR"
-  | "MECHANIC"
-  | "ACCOUNTANT";
+export type Role = LabelRole;
 
 export const ROLES: readonly Role[] = [
   "OWNER",

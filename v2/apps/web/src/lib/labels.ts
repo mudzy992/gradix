@@ -5,7 +5,16 @@ import type { z } from "zod";
 import type { ProjectStatus, PayPeriodStatus, ServiceOrderStatus, WarehousesResponse, PurchaseRequestRow, PurchaseOrderRow, PurchaseInvoiceRow, HseIncidentKind, HseIncidentStatus, ServiceOrderEvent, PayrollLineStatus, MachineFaultRow } from "@gradix/contracts";
 import { OBLIGATION_STATE_LABELS, COST_SOURCE_LABELS, COST_ENTRY_STATUS_LABELS } from "@gradix/domain";
 import type { DayKind } from "@gradix/domain";
-import type { Role } from "@/server/permissions";
+export type Role =
+  | "OWNER"
+  | "ADMIN"
+  | "PROJECT_MANAGER"
+  | "SITE_SUPERVISOR"
+  | "WORKER"
+  | "DRIVER"
+  | "MACHINE_OPERATOR"
+  | "MECHANIC"
+  | "ACCOUNTANT";
 
 export const ROLE_NAMES = {OWNER:"Vlasnik",ADMIN:"Administrator",PROJECT_MANAGER:"Vođa projekta",SITE_SUPERVISOR:"Šef gradilišta",WORKER:"Radnik",DRIVER:"Vozač",MACHINE_OPERATOR:"Rukovalac mašine",MECHANIC:"Mehaničar",ACCOUNTANT:"Računovođa"} satisfies Record<Role,string>;
 export const PROJECT_STATUS_NAMES = {PLANNED:"U planu",ACTIVE:"Aktivan",PAUSED:"Pauziran",FINISHED:"Završen",CANCELLED:"Otkazan"} satisfies Record<ProjectStatus,string>;
