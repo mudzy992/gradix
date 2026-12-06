@@ -1,19 +1,19 @@
 # M06 — Matrica dokaza (finansijski i pisani scope)
 
-**Snimak:** 2026-11-27 · **Status:** M06 S2 kod i unit/service/UI provjere; M06-F001 ostaje privremeni S0 dok PostgreSQL integracioni test ne prođe. Ref: [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [03-PLAN.md](03-PLAN.md).
+**Snimak:** 2026-11-27 · **Status:** S2 kod/unit/UI; 3 Playwright scenarija dodana, seed/browser run nije provjeren. M06-F001 ostaje privremeni S0. Ref: [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [03-PLAN.md](03-PLAN.md).
 
-`COVERED` znači da test za scenario postoji. Svaka DB-backed stavka koja nije izvršena nosi oznaku „DB nije pokrenut“; to nije dokaz runtime zaštite. `NOT_IMPLEMENTED` znači da odgovarajući test nije pronađen. Test putanje su relativne prema `v2/`; sam naziv fajla u istoj ćeliji nasljeđuje prethodni direktorij. Navodnici sadrže tačan naslov `it()`.
+`COVERED` znači da test postoji, ne da je prošao. DB/E2E runtime traži imenovani CI log; inače je „nije provjereno“. Putanje su relativne prema `v2/`; navodnici sadrže tačan naslov testa.
 
 | ID | Tip | Entitet/akcija | Rola | Stanje | Očekivano | Kod greške | Sloj | Test | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| M06-001 | DOZVOLA | GET /api/costs | ACCOUNTANT | Firma iz sesije | Lista čitljiva | - | API+DB | apps/web/src/server/project-cost.integration.test.ts: "ACCOUNTANT vidi troškove, ali ne smije knjižiti ručni trošak" [DB nije pokrenut] | COVERED |
+| M06-001 | DOZVOLA | GET /api/costs | ACCOUNTANT | Firma iz sesije | Lista čitljiva | - | UI+API+DB | apps/web/e2e/m06-project-scope-deep.spec.ts: "ACCOUNTANT vidi troškove, ali ne može knjižiti ručni trošak" | COVERED |
 | M06-002 | DOZVOLA | Osnovni GET projekat, ne finansijska ruta | WORKER | PROJECTS; dodijeljeni/nedodijeljeni projekat iste firme | Dodijeljeni 200; tuđi 403 | FORBIDDEN | API+DB | apps/web/src/server/projects.integration.test.ts: "opseg PROJECTS vidi samo dodijeljeni projekat; tuđi u istoj firmi je 403" [DB nije pokrenut] | COVERED |
 | M06-003 | DOZVOLA | GET /projects/:id/costs | PROJECT_MANAGER | PROJECTS; cilj nije u sesijskom `projectIds` | API odbije bez finansijskog payloada | FORBIDDEN | API+DB | apps/web/src/server/m06-project-scope.integration.test.ts: "PM PROJECTS: finansije samo u opsegu; B vraća FORBIDDEN"  (costs B=403) [DB nije pokrenut] | COVERED |
 | M06-004 | DOZVOLA | GET /projects/:id/budget | PROJECT_MANAGER | PROJECTS; cilj nije u sesijskom `projectIds` | API odbije bez budžetskog payloada | FORBIDDEN | API+DB | apps/web/src/server/m06-project-scope.integration.test.ts: "PM PROJECTS: finansije samo u opsegu; B vraća FORBIDDEN"  (budget B=403) [DB nije pokrenut] | COVERED |
 | M06-005 | DOZVOLA | GET /projects/:id/boq | PROJECT_MANAGER | PROJECTS; cilj nije u sesijskom `projectIds` | API odbije bez predmjera/iznosa | FORBIDDEN | API+DB | apps/web/src/server/m06-project-scope.integration.test.ts: "PM PROJECTS: finansije samo u opsegu; B vraća FORBIDDEN"  (BOQ B=403) [DB nije pokrenut] | COVERED |
 | M06-006 | DOZVOLA | GET /projects/:id/profitability | PROJECT_MANAGER | PROJECTS; cilj nije u sesijskom `projectIds` | API odbije bez marže/EAC/iznosa | FORBIDDEN | API+DB | apps/web/src/server/m06-project-scope.integration.test.ts: "PM PROJECTS: finansije samo u opsegu; B vraća FORBIDDEN"  (profit B=403) [DB nije pokrenut] | COVERED |
 | M06-007 | DOZVOLA | WORKDAY iznos u ledgeru/agregatu | PROJECT_MANAGER | WORKDAY postoji; vlasnička odluka otvorena | Pravilo prvo odlučiti | - | API+DB | - | NOT_IMPLEMENTED |
-| M06-008 | UNOS | POST /api/costs/manual | ACCOUNTANT | Nema `projects.costs.book` | Odbiti knjiženje | FORBIDDEN | API+DB | apps/web/src/server/m06-project-scope.regression.test.ts: "ACCOUNTANT zadržava čitanje, ali ne može pokrenuti ručno knjiženje" | COVERED |
+| M06-008 | UNOS | POST /api/costs/manual | ACCOUNTANT | Nema `projects.costs.book` | Odbiti knjiženje | FORBIDDEN | UI+API+DB | apps/web/src/server/m06-project-scope.regression.test.ts: "ACCOUNTANT zadržava čitanje, ali ne može pokrenuti ručno knjiženje"; apps/web/e2e/m06-project-scope-deep.spec.ts: "ACCOUNTANT vidi troškove, ali ne može knjižiti ručni trošak" | COVERED |
 | M06-009 | DOZVOLA | Finansijski tenant RLS, read/write | PROJECT_MANAGER; druga firma | F5 `FORCE RLS` provjerava `app.company_id`, ne project scope; runtime nije provjeren | Drugu firmu odbiti; isti tenant i dalje traži API scope | NOT_FOUND | API+DB | - | NOT_IMPLEMENTED |
 | M06-010 | DOZVOLA | Finansijski read, `scope=COMPANY` | PROJECT_MANAGER | D-041 ne odlučuje COMPANY pravilo | Odluka prije testa/promjene | - | API+DB | - | NOT_IMPLEMENTED |
 | M06-011 | UNOS | POST /api/costs/manual | PROJECT_MANAGER | PROJECTS; ciljni ID izvan `ctx.projectIds` | Servis/API odbija prije knjiženja | FORBIDDEN | API+DB | apps/web/src/server/m06-project-scope.integration.test.ts: "PM PROJECTS: trošak, zadaci i komentari u opsegu; odbijanja bez nuspojava"  (manual B=403/no insert) [DB nije pokrenut] | COVERED |
@@ -85,19 +85,15 @@
 | M06-097 | DOZVOLA | Faze: GET/POST/PATCH, zavisnosti i ručni napredak | OWNER/ADMIN | PROJECTS; projekat van `ctx.projectIds` | FORBIDDEN prije čitanja faza ili pisanog SQL-a | FORBIDDEN | API | apps/web/src/server/m06-project-scope.lifecycle.test.ts: "odbija čitanje, izmjenu faza, zavisnosti i napretka van opsega prije upisa" | COVERED |
 | M06-098 | DOZVOLA | Finansije projekta: budžet, BOQ, aneksi, profitabilnost i progress-source | OWNER/ADMIN | PROJECTS; projekat van `ctx.projectIds` | FORBIDDEN prije finansijskih podataka, upisa ili audita | FORBIDDEN | API | apps/web/src/server/m06-project-scope.lifecycle.test.ts: "odbija finansijska čitanja i pisanja projekta prije finansijskih podataka ili upisa" | COVERED |
 | M06-099 | DOZVOLA | Zatvaranje i ponovno otvaranje projekta | OWNER/ADMIN | PROJECTS; projekat van `ctx.projectIds` | FORBIDDEN prije `FOR UPDATE`, snapshot-a ili audita | FORBIDDEN | API | apps/web/src/server/m06-project-scope.lifecycle.test.ts: "odbija zatvaranje van opsega prije zaključavanja projekta"; "odbija ponovno otvaranje van opsega prije zaključavanja projekta" | COVERED |
+| M06-100 | DOZVOLA | GET /api/projects + GET /api/projects/:id | PROJECT_MANAGER | PROJECTS; Dionica dodijeljena, Most van opsega | Lista prikazuje Dionicu, direktni Most vraća FORBIDDEN | FORBIDDEN | UI+API | apps/web/e2e/m06-project-scope-deep.spec.ts: "PM PROJECTS vidi Dionicu, ali ne vidi Most u Kaknju" | COVERED |
+| M06-101 | UNOS | POST /api/costs/manual | OWNER | Projekat FINISHED | 400 VALIDATION_FAILED; ledger ostaje nepromijenjen | VALIDATION_FAILED | API+DB | apps/web/e2e/m06-project-scope-deep.spec.ts: "zatvoren projekat odbija ručno knjiženje bez nuspojava" | COVERED |
 
 ## Klasifikacija i granice
 
-- M06-F001 ostaje privremeni S0 dok šest DB testova ne prođe; PostgreSQL runtime nije dokazan.
-- **Budžet OOS UNOS:** `reviseBudget()` odbija prije lock/INSERT; PROJECTS scope je API/servis, F5 RLS je tenant-only.
-- Finansijski GET, budget POST i storno ostaju u M06-F001.
-- Role gateovi nisu prošireni; servis dodatno provjerava sesijski PROJECTS cilj. M06-096–099 testiraju OWNER/ADMIN nezavisno od PM gatea.
-- Ručni trošak i task/comment provode API scope; DB/RLS ostaje tenant granica.
-- Manual-cost approve/reject je M11; generički `/api/attachments/**` je M1; granice su u `00-VEZE.md`.
-- DB: šest M06 testova nije pokrenuto bez PostgreSQL-a; RLS runtime, deploy i pilot nisu provjereni.
+- M06-F001 ostaje privremeni S0 do vlasničke i DB/RLS provjere. OOS budžet odbija prije lock/INSERT; F5 RLS je tenant-only.
+- Role gateovi ostaju; approval je M11, prilozi M1. RLS runtime, deploy i pilot nisu provjereni.
 
 ### Izvršene provjere (2026-11-27)
 
-- Fokusirani M06/projekat UI skup: 10 fajlova prošlo, 8 preskočeno; 41 test prošao, 107 preskočeno. Šest M06 DB testova nije pokrenuto.
-- Web: 100 fajlova prošlo, 79 preskočeno; 466 testova prošlo, 556 preskočeno. PostgreSQL test-runner: 7 prošlo, 0 palo, 556 preskočeno.
-- Docker nije instaliran; PostgreSQL/RLS runtime, deploy i pilot nisu provjereni. Ostale P5 komande i upozorenja: [01-AUDIT.md](01-AUDIT.md).
+- Raniji P5 detalji: [01-AUDIT.md](01-AUDIT.md). Ove izmjene: typecheck/lint/build, 15 fokusiranih testova, a11y 202 i discovery 20 prošli.
+- Seed/browser E2E i CI za trenutni SHA nisu provjereni; Docker/psql nisu dostupni.

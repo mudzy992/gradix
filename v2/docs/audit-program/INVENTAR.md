@@ -71,6 +71,7 @@ Putanje `/**` označavaju route groups sa dinamičkim listovima. `Server` nazivi
 - **Tabele:** `projects`, `project_assignments`, `project_assignment_overrides`, `project_phases`, `phase_dependencies`, `project_budget_lines`, `project_amendments`, `project_boq_items`, `project_tasks`, `task_comments`, `project_close_snapshots`, `cost_categories`, `cost_entries`, `budget_alert_events`. `cost_entries` je jedini ledger; dodatni moduli su njegovi izvori.
 - **Worker:** `budget.thresholds`; rollup i izvještaji su servis modula 12.
 - **Testni ankeri:** server `projects.integration.test.ts`, `project-isolation.integration.test.ts`, `project-cost.integration.test.ts`, `project-close-storno.integration.test.ts`, `task-scope.integration.test.ts`, `task-service.test.ts`, `import.integration.test.ts`, `import-isolation.integration.test.ts`, `journey-a-project-lifecycle.integration.test.ts`; DB `r6-costs.integration.test.ts`; UI `projects-client`, `project-overview`, `project-costs`, `project-tasks-dashboard`, `import-client`.
+- **Playwright anker:** `apps/web/e2e/m06-project-scope-deep.spec.ts` (`@deep @deep-evidencija`) — PM PROJECTS vidljivost, ACCOUNTANT read-only troškovi i odbijanje ručnog unosa na završen projekat; prisustvo fajla nije rezultat izvršenja.
 
 ### 07 — Obračun sati i troška rada (spec 07)
 - **Web:** `/ured/obracun-sati`, `/ured/obracun-sati/[period]`, `/ured/obracun-sati/postavke`, `/ured/obracun-sati/sati`; kartica radnika ima tab obračuna.

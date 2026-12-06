@@ -295,6 +295,39 @@ try {
     });
   }
 
+  // M06 E2E fikstura: ACCOUNTANT mora imati stvaran trošak za čitanje; ovo nije WORKDAY iznos.
+  await withCompany(pool, companyId("cmp_demo"), async (client) => {
+    await client.query(
+      `INSERT INTO public.cost_categories
+         (id, company_id, code, name, sort_order, created_by, updated_by)
+       VALUES ('cc_demo_m06_e2e', 'cmp_demo', 'M06_E2E', 'M06 E2E test', 1000, 'usr_vlasnik', 'usr_vlasnik')
+       ON CONFLICT DO NOTHING`,
+    );
+    const category = await client.query<{ id: string }>(
+      "SELECT id FROM public.cost_categories WHERE company_id = $1 AND id = $2 AND code = 'M06_E2E' AND is_active",
+      ["cmp_demo", "cc_demo_m06_e2e"],
+    );
+    if (category.rowCount !== 1) throw new Error("M06 E2E kategorija nije dostupna.");
+
+    const existingCost = await client.query(
+      `SELECT 1 FROM public.cost_entries
+        WHERE company_id = $1 AND id = 'ce_demo_m06_e2e'
+          AND source_type = 'MANUAL' AND source_id = 'seed_m06_e2e_dionica'`,
+      ["cmp_demo"],
+    );
+    if (existingCost.rowCount === 0) {
+      await client.query(
+        `INSERT INTO public.cost_entries
+           (id, company_id, project_id, category_id, source_type, source_id, occurred_on,
+            amount_cents, currency_code, status, note, booked_by)
+         VALUES ('ce_demo_m06_e2e', 'cmp_demo', 'prj_dionica', $1, 'MANUAL',
+                 'seed_m06_e2e_dionica', CURRENT_DATE, 2500, 'BAM', 'POSTED',
+                 'M06 E2E: demonstracijski trošak za čitanje', 'usr_vlasnik')`,
+        [category.rows[0]!.id],
+      );
+    }
+  });
+
   // R4a-2 demo sukobi: preklopljen unos radnika (telefon) i šefa (server),
   // jedan sa odstupanjem sata telefona, jedan stariji od praga (3 dana).
   // SEED_DEMO ponašanje se ne mijenja — ovo je običan idempotentan demo podatak.

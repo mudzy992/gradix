@@ -11,7 +11,7 @@ export function uniqueCode(prefix: string): string {
   return `${prefix}_${stamp}_${rand}`.slice(0, 40);
 }
 
-type FetchResult = { status: number; body: Record<string, unknown> };
+export type FetchResult = { status: number; body: Record<string, unknown> };
 
 async function apiFetch(
   page: Page,
@@ -225,6 +225,10 @@ export async function createMachine(
   const id = String(machine?.id ?? "");
   expect(id, "machine id").toBeTruthy();
   return { id, code };
+}
+
+export async function apiGet(page: Page, path: string): Promise<FetchResult> {
+  return apiFetch(page, "GET", path);
 }
 
 export async function apiPost(
