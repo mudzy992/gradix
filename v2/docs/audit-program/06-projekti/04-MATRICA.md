@@ -96,4 +96,6 @@
 ### Izvršene provjere (2026-11-27)
 
 - Raniji P5 detalji: [01-AUDIT.md](01-AUDIT.md). Ove izmjene: typecheck/lint/build, 15 fokusiranih testova, a11y 202 i discovery 20 prošli.
-- Seed/browser E2E i CI za trenutni SHA nisu provjereni; Docker/psql nisu dostupni.
+- [CI 47677420012] `5df7f3a`: workflow success; E2E/a11y/preflight steps success.
+- Log API EOF: `[db-test-summary]`, `[web-db-test-summary]`, `skipped=0` nisu provjereni.
+- Lokalni seed/browser E2E nisu pokrenuti; Docker/psql nisu dostupni.

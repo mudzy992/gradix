@@ -3,28 +3,29 @@
 ## Završeno
 - D-044 dopušta P1/P2/P3/P5; P4, PM COMPANY opseg i WORKDAY iznosi nisu odobreni.
 - M06 S2 helper/rute/testovi su ranije implementirani; F001 je i dalje privremeni S0.
-- Matrica sada ima 37 COVERED redova; M06-100/101 bilježe PM PROJECTS i zatvoren projekat.
-- Dodana su 3 Playwright testa i idempotentni troškovni seed; nije dodana migracija.
-- M06 Playwright anker je upisan u INVENTAR.md; matrica jasno odvaja postojanje testa od izvršenja.
-- Lokalno: typecheck, lint, build, 15 fokusiranih testova, a11y 202/202; Playwright discovery 20.
+- Matrica ima 37 COVERED redova; M06-100/101 pokrivaju PM PROJECTS i zatvoren projekat.
+- Dodana su 3 Playwright testa i idempotentni troškovni seed; migracija nije dodana.
+- M06 Playwright anker je upisan u INVENTAR.md; test postoji nije isto što i izvršen.
+- Lokalno: typecheck, lint, build, 15 fokusiranih testova, a11y 202/202; discovery 20.
 
 ## U radu
-- M06 P1 paket je commitovan kao `ce90418` na `arena/7b5ea9bf-gradix`; push i CI još nisu izvršeni.
-- DB seed i browser E2E nisu pokrenuti: DB URL nije postavljen; Docker i psql nisu dostupni.
-- CI `47578421666` prolazi za SHA `1bba97602f35c57b9a9810145710fbf5646362e5`, ne za M06 paket.
-- `[db-test-summary]`, `[web-db-test-summary]` sa `skipped=0`, E2E shardovi i preflight nisu provjereni za paket.
-- Quality application registry nije izmijenjen; M06 anker je evidentiran u dozvoljenom modulsko-audit inventaru.
-- M06-F001 ostaje privremeni S0; M06-F002 privremeni S2 do vlasničke potvrde.
+- P1 paket `ce90418`; stanje je gurnuto na `arena/7b5ea9bf-gradix`.
+- [CI 47677420012] SHA `5df7f3a38b82ea3a41ed576cd8e298bc0aa06f4b`: workflow success.
+- GitHub job metadata: E2E Playwright, pristupačnost i oba runtime preflight koraka imaju status success.
+- Log API vraća EOF; `[db-test-summary]`, `[web-db-test-summary]` i `skipped=0` nisu provjereni.
+- Lokalni DB seed/browser E2E nisu pokrenuti: DB URL nije postavljen, Docker/psql nedostaju.
+- Quality application registry nije izmijenjen; anker je u modulsko-audit inventaru.
+- M06-F001 je privremeni S0; M06-F002 privremeni S2 do vlasničke potvrde.
 - Širi RLS runtime, deploy, Coolify pilot i vizuelni pregled nisu provjereni.
-- Čitanje branch protection za `v2-bootstrap` vratilo je HTTP 403; zaštita nije provjerena.
-- PM COMPANY opseg i WORKDAY iznosi ostaju otvoreni; `ODLUKE.md` nije mijenjan.
+- `v2-bootstrap`: `protected=false`, branch rules `[]`, repository rulesets `[]`; PR nije otvoren.
+- PM COMPANY opseg i WORKDAY iznosi su otvoreni; `ODLUKE.md` nije mijenjan.
 
 ## Sljedeće
-1. Push samo na `arena/7b5ea9bf-gradix`; pratiti CI za tačan trenutni SHA.
-2. Pregledati imenovane summaries/logove; run ID-i za ovaj paket nisu još evidentirani.
-3. Otvoriti PR ka `v2-bootstrap` samo uz tačan green CI i potvrđenu required-CI zaštitu; ne mergeati.
-4. Nakon CI-ja ažurirati run ID u STATE/matrici; dostaviti Coolify vizuelne provjere po seeded rolama.
+1. Ne otvarati PR dok `v2-bootstrap` nema required-CI zaštitu; nikad ne mergeati.
+2. Coolify pregled: PM vidi Dionicu, ne Most; ACCOUNTANT vidi seeded trošak, bez ručnog unosa; OWNER ne knjiži na FINISHED Most.
+3. Ako se zaštita uključi, provjeriti sačuvane summaries/logove za tačan SHA prije PR-a.
 
 ## Pitanja za vlasnika
-- Potvrditi privremeni S2 za M06-F002 i pregled PROJECTS opsega; F001 ostaje privremeni S0.
+- Omogućiti required-CI zaštitu na `v2-bootstrap` prije bilo kakvog PR-a.
+- Potvrditi privremeni S2 za M06-F002 i PROJECTS pregled; F001 ostaje privremeni S0.
 - Dostaviti izvor D-044 ako datum/obim `(provjeriti)` treba drugačije evidentirati.
