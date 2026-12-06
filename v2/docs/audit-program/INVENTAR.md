@@ -1,8 +1,10 @@
 # Faza 0 — provjeren inventar Gradix weba
 
-**Snimak:** 2026-11-27 · **Radna grana:** `arena/7b5ea9bf-gradix` · **HEAD pri pregledu:** `e7a37910a9c0a651d3d77a059592d755330b399c` · **Status stabla prije artefakata:** čisto.
+**G0 snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **HEAD pri G0 pregledu:** `e7a37910a9c0a651d3d77a059592d755330b399c` · **Stablo prije G0 artefakata:** čisto.
 
 Ovo je mapa prisutnih putanja i vlasništva, ne završetak audita. Ne tvrdi da su funkcije potpune, migracije primijenjene, testovi prolazni, deploy produkcijski ili pregled vlasnika obavljen. Mobilni izvorni kod nije inventarisan niti testiran.
+
+Kasniji M06 CI dokaz: run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`; GitHub metadata `success`. Log API je završio EOF, pa detaljni sažeci nisu nezavisno provjereni.
 
 ## 1. Moduli: UI, API, servisi, domena, baza, worker i testni ankeri
 
@@ -71,7 +73,7 @@ Putanje `/**` označavaju route groups sa dinamičkim listovima. `Server` nazivi
 - **Tabele:** `projects`, `project_assignments`, `project_assignment_overrides`, `project_phases`, `phase_dependencies`, `project_budget_lines`, `project_amendments`, `project_boq_items`, `project_tasks`, `task_comments`, `project_close_snapshots`, `cost_categories`, `cost_entries`, `budget_alert_events`. `cost_entries` je jedini ledger; dodatni moduli su njegovi izvori.
 - **Worker:** `budget.thresholds`; rollup i izvještaji su servis modula 12.
 - **Testni ankeri:** server `projects.integration.test.ts`, `project-isolation.integration.test.ts`, `project-cost.integration.test.ts`, `project-close-storno.integration.test.ts`, `task-scope.integration.test.ts`, `task-service.test.ts`, `import.integration.test.ts`, `import-isolation.integration.test.ts`, `journey-a-project-lifecycle.integration.test.ts`; DB `r6-costs.integration.test.ts`; UI `projects-client`, `project-overview`, `project-costs`, `project-tasks-dashboard`, `import-client`.
-- **Playwright anker:** `apps/web/e2e/m06-project-scope-deep.spec.ts` (`@deep @deep-evidencija`) — PM PROJECTS vidljivost, ACCOUNTANT read-only i odbijanje knjiženja na FINISHED projektu; [CI 47677420012] workflow success, logovi nisu dostupni.
+- **Playwright anker:** `apps/web/e2e/m06-project-scope-deep.spec.ts` (`@deep @deep-evidencija`) — tri scenarija: PM PROJECTS vidljivost, ACCOUNTANT read-only i FINISHED odbijanje knjiženja. Run `47679334406` / SHA `2e1ea397...`: metadata success; detalji nisu provjereni (log EOF), vidi [04-MATRICA.md](06-projekti/04-MATRICA.md).
 
 ### 07 — Obračun sati i troška rada (spec 07)
 - **Web:** `/ured/obracun-sati`, `/ured/obracun-sati/[period]`, `/ured/obracun-sati/postavke`, `/ured/obracun-sati/sati`; kartica radnika ima tab obračuna.
@@ -190,9 +192,18 @@ Putanje `/**` označavaju route groups sa dinamičkim listovima. `Server` nazivi
 4. **M12 podsjetnici:** spec 12 §1.3 navodi HSE mjere i tenderske garancije u `reminders.scan`. Pregled `v2/apps/worker/src/reminders-scan.ts` prikazuje obradu obaveza i maintenance planova; pretraga te datoteke nije našla HSE akcije ili `tender_checklist_items` garancije. Provjeriti u auditu modula 10/12; ne tvrditi da je worker zadatak potpun samo zato što je naziv registrovan.
 5. **Datumi migracija:** u trenutnom stablu postoje migracije `20261128100000` nadalje, uključujući `20261201...`, poslije datuma snimka 2026-11-27. Zabilježiti hronologiju i vlasnikovo objašnjenje prije primjene; ne proglašavati greškom bez provjere.
 6. **Dokumentacijska granica:** `wc -l v2/docs/STATUS.md` vraća 544 linije; postojeće pravilo u `v2/AGENTS.md` je najviše 100. Ne skraćivati STATUS u Fazi 0 mimo dogovorenih deliverablea.
-7. **Kvalitet:** `v2/quality/parity/tender-matrix.mjs` parsira aktivnu tender matricu; `quality/registry` sadrži application/slice i R7 registre, ne izvršnu matricu za svih 12 modula. `slices.json` zadržava `R1.tenant.tables-through-r2` kao `NOT_IMPLEMENTED`, `gate: track`. Kvalitetni checker-i nisu pokrenuti u Fazi 0.
+7. **Kvalitet:** checkeri 2026-11-27: matrix parity 0 grešaka/1 upozorenje; application coverage 0/4. Tačno pet upozorenja ostaje uključeno; značenje i M06 relevantnost su u §3.10.
 8. **Testi/provjera:** fajlovi su inventarisani, ne izvršeni. Komande `pnpm test`, `pnpm typecheck`, `pnpm lint`, a11y, build, DB preflight i deployment nisu pokretani u ovom prolazu. Broj inventarisanih testnih fajlova je broj fajlova, nikad broj prolaznih testova.
 9. **Prilozi tendera:** `tender_attachments` se pojavljuje u historijskoj migraciji i starijim dokumentima; F0.2 je uveo objedinjeni `attachments`, koji koriste trenutni tender servis/rute. Zabilježiti mogući docs–code drift i migracijsku namjeru u auditu modula 8; to nije samo po sebi potvrđen kvar.
+10. **Tačno pet aktivnih checker upozorenja (ne gasiti):** matrix parity 0 grešaka/1 upozorenje; application coverage 0 grešaka/4 upozorenja (2026-11-27).
+
+| Upozorenje | Značenje | Relevantnost za M06 |
+|---|---|---|
+| `R1.tenant.tables-through-r2` | Generisana tenant lista staje prije R3–R7 tabela. | Širi tenant-coverage rizik; nije M06 test-greška. |
+| `app.payroll.net` | Puni gross-to-net payroll je kasnije izdanje; nije implementiran. | Izvan M06; bitno ako se očekuje neto obračun. |
+| `app.platform.hse` | Dnevnik gradilišta/HSE je kasnije izdanje; nije implementiran. | Izvan M06; bitno ako se očekuju HSE funkcije. |
+| `app.platform.warehouse` | Warehouse, nabavka i servisno planiranje su kasnije izdanje. | Izvan M06; bitno ako se očekuju te funkcije. |
+| `app.platform.email` | Email/push isporuka nije R7 zahtjev. | Izvan M06; email/push funkcija nije dostupna. |
 
 ## 4. Metoda i komande za reprodukciju inventara
 

@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Kodna osnova S0:** `e7a37910a9c0a651d3d77a059592d755330b399c`.
 
-**S2 status:** implementacija i ne-DB kodne provjere završene; spremno za vlasnikov pregled. M06-F001 ostaje privremeni S0 do potvrde vlasnika; M06-F002 je privremeni S2 prema praznom baseline tijelu. Ciljani PG16 integracioni fajl je 7/7 nakon ispravke; ostali DB testovi, širi RLS runtime, deploy i pilot nisu provjereni. Ishodi su u [04-MATRICA.md](04-MATRICA.md) i [M06-DB-DOKAZ.md](M06-DB-DOKAZ.md).
+**S2 status:** implementacija i kodne provjere završene. M06-F001: dokazano u CI-ju (run 47679334406); čeka vlasnički vizuelni pregled na Coolifyju; nije zatvoren od vlasnika. M06-F002 ostaje PRIVREMENI S2 do vlasnikove potvrde. Run SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab` ima metadata success; detaljni logovi EOF/nije provjereno. Širi RLS, deploy i pilot nisu provjereni. Ishodi: [04-MATRICA.md](04-MATRICA.md), [M06-DB-DOKAZ.md](M06-DB-DOKAZ.md).
 
 **Normativno:** [specifikacija 06](../../specs/06-projekti-budzet-troskovi.md) §1.3, §1.7–1.8 i §3; `ODLUKE.md` D-041 i D-043. Pregled obuhvata finansijske GET rute i M6 pisane rute za projekte, troškove, budžet, predmjer, zadatke i dodjele. Poslovna pravila svake faze nisu u cijelosti revidirana.
 
@@ -67,13 +67,13 @@ Lokalni DB setup, Windows `psql` napomena i pojedinačne komande su u [M06-DB-DO
 
 ## Privremeni nalazi i S2 dispozicija
 
-M06-F001 | PRIVREMENI S0 (nije zatvoren) | Zaobilaženje PROJECTS opsega protivno D-041/D-043; ciljani M06 PostgreSQL fajl prolazi nakon ispravke, ali vlasnikova potvrda i šira DB/RLS provjera nisu završene. | Dokaz: `v2/apps/web/src/server/project-scope.ts`; `m06-project-scope.integration.test.ts` (7/7, 0 skipped); vlasnička potvrda na čekanju.
-M06-F002 | PRIVREMENI S2 | GET komentara zadatka van PM PROJECTS opsega vraćao je 200 uz `comments: []`, ne 404 `NOT_FOUND`; uz seed komentar B tijelo je i dalje prazno. | Dokaz: baseline DB izlaz u `M06-DB-DOKAZ.md`; popravka u `task-service.ts` i `tasks/[id]/comments/route.ts`.
+M06-F001 | dokazano u CI-ju (run 47679334406); čeka vlasnički vizuelni pregled na Coolifyju | PROJECTS opsega propust protiv D-041/D-043; status nije vlasničko zatvaranje. | Dokaz: `project-scope.ts`, run `47679334406` (metadata success); log EOF, detalji nije provjereno.
+M06-F002 | PRIVREMENI S2 do vlasnikove potvrde | GET komentara zadatka van PM PROJECTS opsega vraćao je 200 uz `comments: []`, ne 404 `NOT_FOUND`; uz seed komentar B tijelo je i dalje prazno. | Dokaz: baseline u `M06-DB-DOKAZ.md`; popravka u `task-service.ts` i `tasks/[id]/comments/route.ts`.
 
 ## Kontrole i otvorena pitanja
 
-- Razlog S0 prema `RULES.md` §4: zaobilaženje opsega protivno D-041/D-043 obuhvata finansijsko čitanje, budžetski upis i storno.
+- Prvobitni S0 razlog iz `RULES.md` §4: opseg protivno D-041/D-043 obuhvata finansijsko čitanje, budžetski upis i storno.
 - Projektni GET i pisani scope ne oslanjaju se na DB RLS; tenanta štiti `withCompany`/RLS, a PROJECTS skup mora provjeriti API/servis.
 - PM `scope=COMPANY` i dalje nije odlučen za finansijski pregled. D-043 uređuje samo PM-a sa `scope=PROJECTS` na POST budžeta; ne proširivati to na COMPANY bez odluke.
 - Vidljivost pojedinačnog i agregatnog `WORKDAY` iznosa ostaje vlasnička odluka iz D-041/spec 07; ne zaključivati iz samog `projects.costs.view`.
-- M06-F001 ostaje privremeni S0 do vlasničkog pregleda: ciljani PostgreSQL fajl je 7/7 nakon F002 ispravke. PM `COMPANY` i WORKDAY iznosi ostaju otvorena pitanja; prije pilota potreban je vlasnički live-review.
+- M06-F001 ima CI dokaz u run `47679334406`; Coolify vizuelni pregled vlasnika čeka i nalaz nije vlasnički zatvoren. Ciljani PostgreSQL fajl je 7/7 nakon F002 ispravke. PM `COMPANY` i WORKDAY iznosi ostaju otvorena pitanja.
