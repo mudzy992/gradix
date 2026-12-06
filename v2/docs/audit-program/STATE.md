@@ -9,10 +9,10 @@
 - Lokalno: typecheck, lint, build, 15 fokusiranih testova, a11y 202/202; Playwright discovery 20.
 
 ## U radu
-- Paket je necommitovan na `arena/7b5ea9bf-gradix`, iznad `bc694e879e63e18ccf6b1bf1425ef1a3e6642912`.
+- M06 P1 paket je commitovan kao `ce90418` na `arena/7b5ea9bf-gradix`; push i CI još nisu izvršeni.
 - DB seed i browser E2E nisu pokrenuti: DB URL nije postavljen; Docker i psql nisu dostupni.
-- CI `47578421666` prolazi za SHA `1bba97602f35c57b9a9810145710fbf5646362e5`, ne za ovaj paket.
-- `[db-test-summary]`, `[web-db-test-summary]` sa `skipped=0`, E2E shardovi i preflight za ovaj SHA nisu provjereni.
+- CI `47578421666` prolazi za SHA `1bba97602f35c57b9a9810145710fbf5646362e5`, ne za M06 paket.
+- `[db-test-summary]`, `[web-db-test-summary]` sa `skipped=0`, E2E shardovi i preflight nisu provjereni za paket.
 - Quality application registry nije izmijenjen; M06 anker je evidentiran u dozvoljenom modulsko-audit inventaru.
 - M06-F001 ostaje privremeni S0; M06-F002 privremeni S2 do vlasničke potvrde.
 - Širi RLS runtime, deploy, Coolify pilot i vizuelni pregled nisu provjereni.
@@ -20,8 +20,8 @@
 - PM COMPANY opseg i WORKDAY iznosi ostaju otvoreni; `ODLUKE.md` nije mijenjan.
 
 ## Sljedeće
-1. Stage samo M06 fajlove; commit uz pre-commit hook, bez bypassa, pa push na istu granu.
-2. Pokrenuti CI za tačan SHA i pregledati imenovane logove/summaries.
+1. Push samo na `arena/7b5ea9bf-gradix`; pratiti CI za tačan trenutni SHA.
+2. Pregledati imenovane summaries/logove; run ID-i za ovaj paket nisu još evidentirani.
 3. Otvoriti PR ka `v2-bootstrap` samo uz tačan green CI i potvrđenu required-CI zaštitu; ne mergeati.
 4. Nakon CI-ja ažurirati run ID u STATE/matrici; dostaviti Coolify vizuelne provjere po seeded rolama.
 
