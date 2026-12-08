@@ -2,7 +2,9 @@
 
 ## Status i siguran način rada
 
-- M06-F001 ostaje privremeni S0 do potvrde vlasnika. M06-F002 je privremeni S2: baseline sa seed komentarom B vratio je `comments: []`; nakon ispravke M06 fajl prolazi 7/7. Širi RLS runtime, deploy i pilot nisu provjereni.
+- M06-F001 ima CI dokaz u run `47679334406`; vlasnik javlja da je vizuelni pregled na Coolifyju prošao. Čeka vlasnikovu potvrdu zatvaranja.
+- M06-F002 ostaje PRIVREMENI S2 do vlasnikove potvrde. Baseline sa seed komentarom B vratio je `comments: []`; nakon ispravke ciljani fajl prolazi 7/7.
+- Vlasnik navodi staging deploy `8fcbaa9` i uspješan seed; pilot nije u upotrebi. Deploy nije nezavisno provjeren; širi RLS runtime nije provjeren.
 - Matrica ima 30 DB-zavisnih `COVERED` redova (31 DB test-referencu) iz devet integracionih fajlova.
 - Testovi prave i brišu privremene baze. Koristiti samo lokalni, odbacivi PostgreSQL 16 i lokalne URL-ove; `DATABASE_ADMIN_URL` mora dozvoliti CREATE/DROP DATABASE. Nikad ne koristiti produkciju i ne mijenjati `.env`.
 - `REQUIRE_DB_TESTS=1` čini svaki preskočeni integracioni test greškom. Ne bilježiti prolaz ako je exit code različit od nule ili je `skipped > 0`.

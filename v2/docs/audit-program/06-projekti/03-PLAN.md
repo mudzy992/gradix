@@ -17,4 +17,6 @@
 
 ## Dokazni zapis
 
-Za svaki korak zabilježiti datum, commit SHA, fajl/test ili komandu, izlaz, ulogu/podatke i nepoznanice. Trenutno su završeni samo statički pregledi i audit dokumenti. Testovi, RLS/DB probe, build, deploy i pilot nisu pokrenuti.
+Za svaki korak zabilježiti datum, commit SHA, fajl/test ili komandu, izlaz, ulogu/podatke i nepoznanice. CI run `47679334406` / SHA `2e1ea397...` ima metadata success; detaljni logovi nisu dostupni (EOF), pa sažeci nisu provjereni.
+
+Vlasnik javlja da je Coolify vizuelni pregled prošao na stagingu `8fcbaa9` i da je seed prošao; pilot nije u upotrebi. Širi RLS runtime nije provjeren; M06-F001 čeka vlasnikovu potvrdu zatvaranja, a M06-F002 potvrdu PRIVREMENOG S2.

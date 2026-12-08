@@ -1,8 +1,10 @@
 # M06 — Matrica dokaza (finansijski i pisani scope)
 
-**Snimak:** 2026-11-27 · CI run `47679334406` za SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab` ima status success. M06-F001 čeka vlasnički vizuelni pregled na Coolifyju; M06-F002 ostaje PRIVREMENI S2. Tri E2E scenarija postoje; deploy/pilot nisu potvrđeni. Ref: [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [03-PLAN.md](03-PLAN.md).
+**Snimak:** 2026-11-27 · CI run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`: metadata success. Prema vlasniku, vizuelni pregled prošao je na Coolify stagingu (`8fcbaa9`), seed je prošao. M06-F001 čeka potvrdu zatvaranja.
 
-`COVERED` znači da test postoji, ne da je prošao. Za run `47679334406` log API vratio je EOF; detaljni sažeci nisu provjereni. Putanje su relativne prema `v2/`; navodnici sadrže tačan naslov testa.
+M06-F002 ostaje PRIVREMENI S2 do vlasnikove potvrde; tri E2E scenarija postoje, pilot nije u upotrebi. Ref: [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [03-PLAN.md](03-PLAN.md).
+
+`COVERED` znači da test postoji, ne da je prošao. Log API za run `47679334406` vratio je EOF; detaljni sažeci nisu provjereni. Putanje su relativne prema `v2/`; navodnici sadrže tačan naslov testa.
 
 | ID | Tip | Entitet/akcija | Rola | Stanje | Očekivano | Kod greške | Sloj | Test | Status |
 |---|---|---|---|---|---|---|---|---|---|
@@ -90,13 +92,13 @@
 
 ## Klasifikacija i granice
 
-- M06-F001: dokazano u CI-ju (run 47679334406); čeka vlasnički vizuelni pregled na Coolifyju. To ne znači da je vlasnik zatvorio nalaz; širi DB/RLS runtime i pilot nisu provjereni.
+- M06-F001: dokazano u CI-ju (run 47679334406); vlasnik javlja da je Coolify pregled prošao; čeka vlasnikovu potvrdu zatvaranja.
 - M06-F002 ostaje PRIVREMENI S2 do vlasnikove potvrde.
-- Role gateovi ostaju; approval je M11, prilozi M1. RLS runtime, deploy i pilot nisu provjereni.
+- Role gateovi ostaju; approval je M11, prilozi M1. Širi RLS runtime nije provjeren; Coolify staging i seed su vlasnikove izjave, pilot nije u upotrebi.
 
 ### CI i provjere (2026-11-27)
 
-- Run `47679334406`, SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`: GitHub metadata `success`; Playwright, a11y i oba runtime preflight koraka `success`.
-- Dostavljeni sažeci: `[db-test-summary] 88/0/0`, `[web-db-test-summary] 563/0/0`, 13 fajlova ✓, E2E `@deep` 20 passed, a11y 202. Log API EOF; svaki detalj je **nije provjereno** nezavisno. Vlasnik treba dostaviti arhivu loga.
-- Lokalno ranije prošli: typecheck/lint/build, 15 fokusiranih testova, a11y 202/202 i discovery 20. Lokalni seed/browser E2E nisu pokrenuti; Docker/psql nisu dostupni.
-- M06 nema novu migraciju. Širi RLS runtime, deploy i Coolify pilot nisu provjereni.
+- Run `47679334406`, SHA `2e1ea397...`: metadata success; Playwright, a11y i oba runtime preflight koraka success.
+- Dostavljeno: db 88/0/0, web DB 563/0/0, 13 fajlova ✓, E2E `@deep` 20 passed, a11y 202. Log API EOF; detalji **nije provjereno**. Zatražiti arhivu od vlasnika.
+- Raniji lokalni typecheck/lint/build i 15 testova prošli; a11y 202/202, discovery 20. DB E2E nije lokalno pokrenut; Docker/psql nedostaju.
+- M06 nema novu migraciju; širi RLS runtime nije provjeren. Staging, seed i pregled su vlasnikove izjave; pilot nije u upotrebi.
