@@ -37,6 +37,7 @@ async function signIn(userId: string): Promise<string> {
 
 describeDb("R5.5 machine fault web API", () => {
   const admin = new Pool({ connectionString: adminUrl, max: 2 });
+  const app = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
   let cookieOwner = "";
   let cookieAcct = "";
   let cookieOp = "";
@@ -92,6 +93,7 @@ describeDb("R5.5 machine fault web API", () => {
     });
     await admin.query("DELETE FROM companies WHERE id = $1", [COMPANY]);
     await admin.query("DELETE FROM users WHERE id = ANY($1)", [[USER_OWNER, USER_ACCT, USER_OP]]);
+    await app.end();
     await admin.end();
   });
 
@@ -184,5 +186,180 @@ describeDb("R5.5 machine fault web API", () => {
     }));
     const afterBody = await after.json() as { data: { faults: Array<{ id: string; status: string }> } };
     expect(afterBody.data.faults.find((f) => f.id === created.id)?.status).toBe("APPROVED");
+  });
+
+  it("revise ne može direktno postaviti APPROVED iznad praga", async () => {
+    const create = await createRoute(new NextRequest("http://t/api/machine-faults", {
+      method: "POST",
+      headers: { cookie: cookieOwner, "content-type": "application/json" },
+      body: JSON.stringify({
+        machineId: MACHINE,
+        reportedAt: "2026-11-20T08:00:00+01:00",
+        title: "Revise bypass test",
+        priority: "HIGH",
+        estimatedCostAmount: "700.00",
+        currencyCode: "BAM",
+      }),
+    }));
+    expect(create.status).toBe(200);
+    const created = await create.json() as { data: { id: string } };
+    const response = await reviseRoute(
+      new NextRequest(`http://t/api/machine-faults/${created.data.id}/revise`, {
+        method: "POST",
+        headers: { cookie: cookieOwner, "content-type": "application/json" },
+        body: JSON.stringify({ reason: "Pokušaj direktnog odobrenja iznad praga.", payload: { status: "APPROVED" } }),
+      }),
+      { params: Promise.resolve({ id: created.data.id }) },
+    );
+    expect(response.status).toBe(403);
+    const body = await response.json() as { error?: { code?: string } };
+    expect(body.error?.code).toBe("NEEDS_APPROVAL");
+
+    const state = await withCompany(admin, companyId(COMPANY), async (client) => {
+      const fault = await client.query<{ status: string }>(
+        "SELECT status FROM machine_faults WHERE company_id=$1 AND id=$2", [COMPANY, created.data.id],
+      );
+      const request = await client.query<{ status: string }>(
+        "SELECT status FROM approval_requests WHERE company_id=$1 AND subject_type='machine_fault' AND subject_id=$2",
+        [COMPANY, created.data.id],
+      );
+      const revisions = await client.query<{ n: string }>(
+        "SELECT count(*)::text AS n FROM machine_fault_revisions WHERE company_id=$1 AND fault_id=$2",
+        [COMPANY, created.data.id],
+      );
+      const orders = await client.query<{ n: string }>(
+        "SELECT count(*)::text AS n FROM service_orders WHERE company_id=$1 AND fault_id=$2",
+        [COMPANY, created.data.id],
+      );
+      return { status: fault.rows[0]?.status, request: request.rows[0]?.status,
+        revisions: revisions.rows[0]?.n, orders: orders.rows[0]?.n };
+    });
+    expect(state).toEqual({ status: "WAITING_APPROVAL", request: "OPEN", revisions: "0", orders: "0" });
+  });
+
+  it("revise nikad ne može postaviti APPROVED ni kad procjena nedostaje", async () => {
+    const create = await createRoute(new NextRequest("http://t/api/machine-faults", {
+      method: "POST",
+      headers: { cookie: cookieOwner, "content-type": "application/json" },
+      body: JSON.stringify({
+        machineId: MACHINE,
+        reportedAt: "2026-11-20T08:00:00+01:00",
+        title: "Revise bez procjene",
+        priority: "HIGH",
+      }),
+    }));
+    expect(create.status).toBe(200);
+    const created = await create.json() as { data: { id: string } };
+    const response = await reviseRoute(
+      new NextRequest(`http://t/api/machine-faults/${created.data.id}/revise`, {
+        method: "POST",
+        headers: { cookie: cookieOwner, "content-type": "application/json" },
+        body: JSON.stringify({ reason: "Ne smije odobriti kroz revise.", payload: { status: "APPROVED" } }),
+      }),
+      { params: Promise.resolve({ id: created.data.id }) },
+    );
+    expect(response.status).toBe(403);
+    expect((await response.json() as { error?: { code?: string } }).error?.code).toBe("NEEDS_APPROVAL");
+    const state = await withCompany(admin, companyId(COMPANY), async (client) => {
+      const fault = await client.query<{ status: string }>(
+        "SELECT status FROM machine_faults WHERE company_id=$1 AND id=$2", [COMPANY, created.data.id],
+      );
+      const orders = await client.query("SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [COMPANY, created.data.id]);
+      return { status: fault.rows[0]?.status, orders: orders.rowCount };
+    });
+    expect(state).toEqual({ status: "OPEN", orders: 0 });
+  });
+
+  it("tačno jednak prag traži approve zahtjev (`>=`)", async () => {
+    const create = await createRoute(new NextRequest("http://t/api/machine-faults", {
+      method: "POST",
+      headers: { cookie: cookieOwner, "content-type": "application/json" },
+      body: JSON.stringify({
+        machineId: MACHINE,
+        reportedAt: "2026-11-20T08:00:00+01:00",
+        title: "Jednak prag",
+        priority: "HIGH",
+        estimatedCostAmount: "500.00",
+        currencyCode: "BAM",
+      }),
+    }));
+    expect(create.status).toBe(200);
+    const created = await create.json() as { data: { id: string } };
+    const state = await withCompany(admin, companyId(COMPANY), async (client) => {
+      const fault = await client.query<{ status: string }>(
+        "SELECT status FROM machine_faults WHERE company_id=$1 AND id=$2", [COMPANY, created.data.id],
+      );
+      const request = await client.query<{ status: string }>(
+        "SELECT status FROM approval_requests WHERE company_id=$1 AND subject_type='machine_fault' AND subject_id=$2",
+        [COMPANY, created.data.id],
+      );
+      const orders = await client.query("SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [COMPANY, created.data.id]);
+      return { fault: fault.rows[0]?.status, request: request.rows[0]?.status, orders: orders.rowCount };
+    });
+    expect(state).toEqual({ fault: "WAITING_APPROVAL", request: "OPEN", orders: 0 });
+  });
+
+  it("DB principal ne može INSERT-om postaviti APPROVED iznad praga", async () => {
+    const id = `mf_ins_${RUN}`;
+    let error: unknown;
+    try {
+      await withCompany(app, companyId(COMPANY), (client) => client.query(
+        `INSERT INTO machine_faults
+           (id, company_id, machine_id, reported_at, title, priority, status,
+            estimated_cost_cents, currency_code, created_by, updated_by)
+         VALUES ($1,$2,$3,now(),'DB insert bypass','HIGH','APPROVED',70000,'BAM',$4,$4)`,
+        [id, COMPANY, MACHINE, USER_OWNER],
+      ));
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeTruthy();
+    expect(error instanceof Error ? error.message : String(error)).toContain("FAULT_APPROVAL_REQUIRED");
+    const state = await withCompany(admin, companyId(COMPANY), async (client) => {
+      const fault = await client.query("SELECT id FROM machine_faults WHERE company_id=$1 AND id=$2", [COMPANY, id]);
+      const orders = await client.query("SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [COMPANY, id]);
+      return { faults: fault.rowCount, orders: orders.rowCount };
+    });
+    expect(state).toEqual({ faults: 0, orders: 0 });
+  });
+
+  it("DB principal ne može UPDATE-om preskočiti zahtjev za odobrenje", async () => {
+    const create = await createRoute(new NextRequest("http://t/api/machine-faults", {
+      method: "POST",
+      headers: { cookie: cookieOwner, "content-type": "application/json" },
+      body: JSON.stringify({
+        machineId: MACHINE,
+        reportedAt: "2026-11-20T08:00:00+01:00",
+        title: "DB update bypass",
+        priority: "HIGH",
+        estimatedCostAmount: "700.00",
+        currencyCode: "BAM",
+      }),
+    }));
+    expect(create.status).toBe(200);
+    const created = await create.json() as { data: { id: string } };
+    let error: unknown;
+    try {
+      await withCompany(app, companyId(COMPANY), (client) => client.query(
+        "UPDATE machine_faults SET status='APPROVED' WHERE company_id=$1 AND id=$2",
+        [COMPANY, created.data.id],
+      ));
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeTruthy();
+    expect(error instanceof Error ? error.message : String(error)).toContain("FAULT_APPROVAL_REQUIRED");
+    const state = await withCompany(admin, companyId(COMPANY), async (client) => {
+      const fault = await client.query<{ status: string }>(
+        "SELECT status FROM machine_faults WHERE company_id=$1 AND id=$2", [COMPANY, created.data.id],
+      );
+      const request = await client.query<{ status: string }>(
+        "SELECT status FROM approval_requests WHERE company_id=$1 AND subject_type='machine_fault' AND subject_id=$2",
+        [COMPANY, created.data.id],
+      );
+      const orders = await client.query("SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [COMPANY, created.data.id]);
+      return { fault: fault.rows[0]?.status, request: request.rows[0]?.status, orders: orders.rowCount };
+    });
+    expect(state).toEqual({ fault: "WAITING_APPROVAL", request: "OPEN", orders: 0 });
   });
 });

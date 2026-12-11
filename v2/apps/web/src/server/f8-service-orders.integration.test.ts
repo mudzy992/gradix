@@ -110,6 +110,7 @@ async function createOrder(
 
 describeDb("F8 servis i održavanje — integraciono", () => {
   const admin = new Pool({ connectionString: adminUrl, max: 3 });
+  const app = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
 
   beforeAll(async () => {
     await admin.query(`INSERT INTO companies (id, name, slug) VALUES ($1,'F8 A',$2), ($3,'F8 B',$4)`, [
@@ -219,6 +220,7 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     });
     await admin.query("DELETE FROM companies WHERE id = ANY($1)", [[CO_A, CO_B]]);
     await admin.query("DELETE FROM users WHERE id = ANY($1)", [[USER_OWNER, USER_MECH, USER_OP, USER_B]]);
+    await app.end();
     await admin.end();
   }, 60_000);
 
@@ -259,6 +261,92 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     });
     const again = await listOrders(COOKIES.owner, `?machine=${MACHINE}`);
     expect(again.filter((order) => order.origin === "FAULT" && order.status !== "CANCELLED")).toHaveLength(1);
+  });
+
+  it("M05/M9 API odbija servisni nalog vezan za OPEN kvar", async () => {
+    const faultId = `flt_m05_open_${RUN}`;
+    await withCompany(admin, companyId(CO_A), (client) => client.query(
+      `INSERT INTO machine_faults
+         (id, company_id, machine_id, reported_at, title, priority, status, created_by, updated_by)
+       VALUES ($1,$2,$3,now(),'OPEN fault za guard','HIGH','OPEN',$4,$4)`,
+      [faultId, CO_A, MACHINE, USER_OWNER],
+    ));
+    const response = await ordersPost(jsonRequest("http://t/api/service-orders", COOKIES.mech, {
+      machineId: MACHINE,
+      faultId,
+      origin: "FAULT",
+      kind: "INTERNAL",
+      priority: "HIGH",
+      description: "Ne smije nastati prije odobrenja.",
+    }));
+    expect(response.status).toBe(403);
+    const body = await response.json() as { error?: { code?: string } };
+    expect(body.error?.code).toBe("FAULT_NOT_APPROVED");
+    const orders = await withCompany(admin, companyId(CO_A), (client) => client.query(
+      "SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [CO_A, faultId],
+    ));
+    expect(orders.rows).toHaveLength(0);
+  });
+
+  it("DB principal odbija INSERT servisnog naloga za OPEN kvar", async () => {
+    const faultId = `flt_m05_dbins_${RUN}`;
+    await withCompany(admin, companyId(CO_A), (client) => client.query(
+      `INSERT INTO machine_faults
+         (id, company_id, machine_id, reported_at, title, priority, status, created_by, updated_by)
+       VALUES ($1,$2,$3,now(),'OPEN fault DB insert','HIGH','OPEN',$4,$4)`,
+      [faultId, CO_A, MACHINE, USER_OWNER],
+    ));
+    let error: unknown;
+    try {
+      await withCompany(app, companyId(CO_A), (client) => client.query(
+        `INSERT INTO service_orders
+           (id, company_id, machine_id, fault_id, description, amount_cents, currency_code,
+            created_by, updated_by, origin, kind, priority)
+         VALUES ($1,$2,$3,$4,'Direct OPEN fault insert',0,'BAM',$5,$5,'FAULT','INTERNAL','HIGH')`,
+        [`svo_m05_dbins_${RUN}`, CO_A, MACHINE, faultId, USER_OWNER],
+      ));
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeTruthy();
+    expect(error instanceof Error ? error.message : String(error)).toContain("FAULT_NOT_APPROVED");
+    const orders = await withCompany(admin, companyId(CO_A), (client) => client.query(
+      "SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [CO_A, faultId],
+    ));
+    expect(orders.rows).toHaveLength(0);
+  });
+
+  it("DB principal odbija UPDATE kojim se veže service order na OPEN fault", async () => {
+    const faultId = `flt_m05_dbupd_${RUN}`;
+    await withCompany(admin, companyId(CO_A), (client) => client.query(
+      `INSERT INTO machine_faults
+         (id, company_id, machine_id, reported_at, title, priority, status, created_by, updated_by)
+       VALUES ($1,$2,$3,now(),'OPEN fault DB update','HIGH','OPEN',$4,$4)`,
+      [faultId, CO_A, MACHINE, USER_OWNER],
+    ));
+    const order = await createOrder(COOKIES.mech, {
+      machineId: MACHINE,
+      origin: "MANUAL",
+      kind: "INTERNAL",
+      priority: "MEDIUM",
+      description: "Naloga za DB update guard",
+    });
+    expect(order.status).toBe(200);
+    let error: unknown;
+    try {
+      await withCompany(app, companyId(CO_A), (client) => client.query(
+        "UPDATE service_orders SET fault_id=$3, origin='FAULT' WHERE company_id=$1 AND id=$2",
+        [CO_A, order.id, faultId],
+      ));
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeTruthy();
+    expect(error instanceof Error ? error.message : String(error)).toContain("FAULT_NOT_APPROVED");
+    const row = await withCompany(admin, companyId(CO_A), (client) => client.query<{ fault_id: string | null; origin: string }>(
+      "SELECT fault_id, origin FROM service_orders WHERE company_id=$1 AND id=$2", [CO_A, order.id],
+    ));
+    expect(row.rows[0]).toEqual({ fault_id: null, origin: "MANUAL" });
   });
 
   /* ------------------------------------------------------------ 2. životni ciklus */

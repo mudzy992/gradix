@@ -254,6 +254,47 @@ describeDb("equipment PROJECTS/SELF boundaries", () => {
     }
   });
 
+  it("sync ispod praga automatski odobri kvar i otvori jedan servisni nalog", async () => {
+    const faultId = randomUUID();
+    const localId = randomUUID();
+    const response = await syncPush(new NextRequest("http://t/api/sync/push", {
+      method: "POST",
+      headers: { cookie, "content-type": "application/json" },
+      body: JSON.stringify({ items: [{
+        localId,
+        entityType: "machine_fault",
+        faultId,
+        deviceSentAt: "2026-11-20T08:00:00Z",
+        fault: {
+          machineId: m1,
+          projectId: p1,
+          partnerId: null,
+          reportedAt: "2026-11-20T08:00:00Z",
+          title: "Sync kvar ispod praga",
+          description: null,
+          priority: "LOW",
+          estimatedCostAmount: "100.00",
+          currencyCode: "BAM",
+          downtimeMinutes: null,
+        },
+      }] }),
+    }));
+    expect(response.status).toBe(200);
+    const body = await response.json() as { data: { results: Array<{ status: string; entityId: string | null }> } };
+    expect(body.data.results[0]?.status).toBe("APPLIED");
+    expect(body.data.results[0]?.entityId).toBe(faultId);
+    const state = await withCompany(admin, companyId(co), async (client) => {
+      const fault = await client.query<{ status: string }>(
+        "SELECT status FROM machine_faults WHERE company_id=$1 AND id=$2", [co, faultId],
+      );
+      const orders = await client.query<{ id: string }>(
+        "SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [co, faultId],
+      );
+      return { status: fault.rows[0]?.status, orders: orders.rows.length };
+    });
+    expect(state).toEqual({ status: "APPROVED", orders: 1 });
+  });
+
   it("sync odbija tuđe naloge i kvarove, ali prihvata vlastite", async () => {
     async function send(item: unknown) {
       const response = await syncPush(new NextRequest("http://t/api/sync/push", { method:"POST",headers:{cookie,"content-type":"application/json"},body:JSON.stringify({items:[item]}) }));

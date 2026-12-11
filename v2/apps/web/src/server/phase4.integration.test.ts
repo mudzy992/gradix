@@ -650,9 +650,8 @@ describeDb("F4 mehanizacija — baza", () => {
   /* ---------------------------------------------------------------- §5.9 prag kvara + servisni nalog */
 
   it("§5.9 prag po firmi i APPROVED otvara servisni nalog jednom", async () => {
-    // Prag firme je 500 KM (default). Kvar od 700 KM mora u WAITING_APPROVAL, a od 100 KM u OPEN.
-    // Kroz API, a ne INSERT-om: status na unosu RAČUNA servis, pa bi ručni INSERT zaobišao baš
-    // ono što testiramo.
+    // Prag firme je 500 KM (default): 700 KM traži odobrenje; 100 KM se automatski odobrava.
+    // Kroz API, a ne INSERT-om: status na unosu RAČUNA servis.
     const expensive = await faultCreate(req(cookieOwner, "/api/machine-faults", "POST", {
       machineId: MACHINE,
       reportedAt: "2026-02-17T08:00:00+01:00",
@@ -681,7 +680,7 @@ describeDb("F4 mehanizacija — baza", () => {
     );
     const byId = new Map(statuses.rows.map((row) => [row.id, row.status]));
     expect(byId.get(expensiveId)).toBe("WAITING_APPROVAL");
-    expect(byId.get(cheapId)).toBe("OPEN");
+    expect(byId.get(cheapId)).toBe("APPROVED");
 
     // Ispod praga nema zahtjeva za odobrenje — inače bi vlasnik odobravao svaki filter.
     const requests = await admin.query<{ subject_id: string }>(
@@ -690,6 +689,11 @@ describeDb("F4 mehanizacija — baza", () => {
       [COMPANY],
     );
     expect(requests.rows.map((row) => row.subject_id)).toEqual([expensiveId]);
+    const cheapOrders = await admin.query<{ id: string }>(
+      "SELECT id FROM public.service_orders WHERE company_id = $1 AND fault_id = $2",
+      [COMPANY, cheapId],
+    );
+    expect(cheapOrders.rows).toHaveLength(1);
 
     // Terenac (MACHINE_OPERATOR) ne odobrava trošak.
     const denied = await faultApprove(

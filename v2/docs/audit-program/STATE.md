@@ -1,25 +1,22 @@
-# STATE — M06
+# STATE — M05
 
 ## Završeno
-- M06 = "CI dokaz + vlasnički vizuelni pregled prošao; F001 čeka vlasnikovu potvrdu zatvaranja".
-- CI run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`: GitHub metadata success.
+- Aktivna grana `arena/7b5ea9bf-gradix`; HEAD `4b11dfc`.
+- Etapa A write-path mapa u `05-mehanizacija/02-DIZAJN.md`.
+- Vlasnik potvrdio A: create/sync < prag → `APPROVED`; revise nikad ne postavlja `APPROVED`.
+- Vlasnik potvrdio `>=`: jednak prag traži OWNER/ADMIN approve. `ODLUKE.md` nije mijenjan.
+- `pnpm install --frozen-lockfile`, ESLint ciljanih fajlova i web typecheck prošli.
 
 ## U radu
-- M06-F002 ostaje PRIVREMENI S2 do vlasnikove potvrde.
-- Vlasnikove izjave (izjave, ne odluke):
-- „PR #2 je merge-ovan.“
-- „Coolify je staging i trenutno deployan je commit 8fcbaa9.“
-- „Seed je prošao.“
-- „voditelj@demo.test vidi Dionicu, a ne Most; direktni API poziv na Most vraća 403.“
-- „racunovodja@demo.test vidi seedovani trošak (prikazano 25.00 BAM), bez dugmeta ručnog troška.“
-- „vlasnik@demo.test vidi Most kao završen i ne može knjižiti.“
-- „Pilot nije u upotrebi.“
-- „Zaštita grane v2-bootstrap nije potrebna dok je staging bez pilota.“
-- Log API runa 47679334406 završio je EOF; detaljni sažeci nisu provjereni.
-- Restriktivne preporuke za PM COMPANY, WORKDAY iznose i P4 su u `06-projekti/01-AUDIT.md`.
+- Dodani regresioni testovi za revise, DB INSERT/UPDATE, OPEN M9 nalog, ispod-praga create/sync.
+- Testovi još nisu pokrenuti na DB-u; lokalni `DATABASE_URL`/`DATABASE_ADMIN_URL` nisu postavljeni.
+- Poslovni kod i migracija još nisu mijenjani; PR nije otvoren.
 
 ## Sljedeće
-- Vlasnik bira modul i daje frazu `KREĆEMO U KODIRANJE: <modul>`; do tada ne prelaziti na M7.
+- Pushati testni baseline commit na ovu granu i sačuvati crveni CI izlaz na neizmijenjenom kodu.
+- Zatim implementirati samo M05-F001/F002 i potvrđeni create/sync prag.
+- Pokrenuti pun CI na konačnom SHA; PR tek kad su svi obavezni poslovi zeleni.
 
 ## Pitanja za vlasnika
-- Potvrditi zatvaranje F001; F002 ostaje PRIVREMENI S2 do potvrde.
+- Politika ispod praga i uključivost praga su razriješene; nema otvorene odluke koja blokira kod.
+- M8/M9 oznaka u specifikaciji ostaje zabilježena u `00-VEZE.md`, van opsega koda.
