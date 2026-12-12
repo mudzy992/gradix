@@ -6,9 +6,9 @@ Ovo je mapa prisutnih putanja i vlasništva, ne završetak audita. Ne tvrdi da s
 
 ## M05 follow-up — P1/P3 stanje (2026-11-27)
 
-- D-045 opseg: samo P1/M05-F001/F002 i P3; P2/M05-F003, ostali M5 i M7 nisu odobreni.
+- Scope: P1/M05-F001/F002, P3 i Option A samo za dvije P2 create/sync CI greške; ostali M5/M7 van scope-a.
 - Crvena osnova je [CI 48839351081], SHA `ba84fb711281d024073d568c93a3646f8a6b262a`; [CI 48839351091] MinIO je uspješan na istom SHA.
-- Baseline anotacije: revise i M9 API 200 umjesto 403; DB guardovi nisu odbili INSERT/UPDATE. P2 create/sync kapija ostaje crvena.
+- Baseline: revise/M9 API 200 umjesto 403; DB guardovi su dozvolili INSERT/UPDATE. P2 je bio `OPEN`/0 umjesto `APPROVED`/1; fix čeka CI.
 - Izmijenjene su `v2/apps/web/src/server/machine-fault-revise.ts`, `v2/apps/web/src/server/service-order-service.ts` i njihove API rute.
 - Ugovor: `v2/packages/contracts/src/envelope.ts`; regenerisani `v2/packages/contracts/openapi.json`.
 - Nova aditivna migracija: `20261127140000_m05_f001_f002_guards/migration.sql`; ne mijenja postojeće redove.
@@ -16,11 +16,12 @@ Ovo je mapa prisutnih putanja i vlasništva, ne završetak audita. Ne tvrdi da s
 - P3: `v2/apps/web/e2e/mehanizacija-deep.spec.ts`, tag `@deep-mehanizacija`; revise, M9 OPEN reject te OWNER/ADMIN approve testovi.
 - E2E koristi seed naloge `vlasnik@demo.test` i `ured@demo.test`; seed nije mijenjan.
 - Lokalni ESLint, web/contracts typecheck, 22 contracts testa i OpenAPI generate/check su prošli.
-- Pet ciljnih DB integration fajlova dalo je 62 skipped jer DB URL nije postavljen; E2E nije pokrenut lokalno.
-- [CI 48954964207] na `dc9e38e` pao je na integration testovima: P2 i F8/equipment/data-health fixture-i su anotirani.
-- [CI 48956030499] na `cb4612e` pao je na P2, F8 warranty 500 i equipment-scope unique-key; [MinIO 48956030496] je uspješan.
-- [CI 48956822146] na `39a5822` anotira samo P2 greške; fixture greške više nisu anotirane. [MinIO 48956822162] je uspješan.
-- DB summary skip counts nisu provjereni; E2E/a11y/post-test preflight su preskočeni, pa P3 runtime dokaz nedostaje.
+- Pet ciljnih DB integration fajlova dalo je 64 skipped jer DB URL nije postavljen; E2E nije pokrenut lokalno.
+- CI `48954964207`/`48956030499`: P2 i fixture padovi; MinIO `48956030496` je prošao.
+- CI `48956822146`/`48957421574`: P2 create/sync ostali crveni; MinIO `48956822162`/`48957421591` prošli.
+- Option A mijenja samo initial-status helper; assertions ostaju iste, post-fix CI čeka pokretanje.
+- Stability `48984398588`: 20x, 5 shardova 0/4; OWNER/ADMIN React #418 (`smoke.spec.ts:93`); log EOF, bez artefakata, P3 nije potvrđen.
+- 64 DB testa lokalno `skipped` bez URL-ova; standardni CI E2E/a11y/preflight nisu potvrđeni.
 
 Kasniji M06 CI dokaz: run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`; GitHub metadata `success`. Log API je završio EOF, pa detaljni sažeci nisu nezavisno provjereni.
 
