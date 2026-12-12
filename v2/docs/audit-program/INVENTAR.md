@@ -18,9 +18,9 @@ Ovo je mapa prisutnih putanja i vlasništva, ne završetak audita. Ne tvrdi da s
 - Lokalni ESLint, web/contracts typecheck, 22 contracts testa i OpenAPI generate/check su prošli.
 - Pet ciljnih DB integration fajlova dalo je 62 skipped jer DB URL nije postavljen; E2E nije pokrenut lokalno.
 - [CI 48954964207] na `dc9e38e` pao je na integration testovima: P2 i F8/equipment/data-health fixture-i su anotirani.
-- [CI 48956030499] na `cb4612e` opet je pao: P2 očekivanje, F8 warranty 500 i equipment-scope unique-key; [MinIO 48956030496] je uspješan.
-- CI DB summary skip counts nisu provjereni; E2E shards, a11y i post-test preflight su preskočeni.
-- Lokalni follow-up zadržava M9 required-id/approved/machine/project guard i popravlja warranty/scope fixture-e; novi DB CI dokaz je na čekanju.
+- [CI 48956030499] na `cb4612e` pao je na P2, F8 warranty 500 i equipment-scope unique-key; [MinIO 48956030496] je uspješan.
+- [CI 48956822146] na `39a5822` anotira samo P2 greške; fixture greške više nisu anotirane. [MinIO 48956822162] je uspješan.
+- DB summary skip counts nisu provjereni; E2E/a11y/post-test preflight su preskočeni, pa P3 runtime dokaz nedostaje.
 
 Kasniji M06 CI dokaz: run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`; GitHub metadata `success`. Log API je završio EOF, pa detaljni sažeci nisu nezavisno provjereni.
 
