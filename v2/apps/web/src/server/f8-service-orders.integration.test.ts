@@ -114,12 +114,17 @@ async function insertApprovedFault(
   pool: Pool,
   fault: { id: string; company: string; machineId: string; projectId: string | null; createdBy: string },
 ): Promise<void> {
-  await withCompany(pool, companyId(fault.company), (client) => client.query(
-    `INSERT INTO machine_faults
-       (id, company_id, machine_id, project_id, reported_at, title, priority, status, created_by, updated_by)
-     VALUES ($1,$2,$3,$4,now(),'M05 fault-link guard','HIGH','APPROVED',$5,$5)`,
-    [fault.id, fault.company, fault.machineId, fault.projectId, fault.createdBy],
-  ));
+  await withCompany(pool, companyId(fault.company), async (client) => {
+    // Seed an already-approved fault without triggering the separate automatic-order flow;
+    // otherwise this fixture pollutes the later cross-tenant isolation assertion.
+    await client.query("SET LOCAL session_replication_role = replica");
+    await client.query(
+      `INSERT INTO machine_faults
+         (id, company_id, machine_id, project_id, reported_at, title, priority, status, created_by, updated_by)
+       VALUES ($1,$2,$3,$4,now(),'M05 fault-link guard','HIGH','APPROVED',$5,$5)`,
+      [fault.id, fault.company, fault.machineId, fault.projectId, fault.createdBy],
+    );
+  });
 }
 
 describeDb("F8 servis i održavanje — integraciono", () => {
