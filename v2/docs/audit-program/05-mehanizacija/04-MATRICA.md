@@ -57,8 +57,10 @@
 - [CI 48954964207] na SHA `dc9e38e2b468660953f358e4c1b9e208b6408421` pao je na DB integration testovima. Anotacije: P2 `OPEN`/0 umjesto `APPROVED`/1; F8 warranty fixture je linkovao OPEN fault; equipment-scope fixture je linkovao OPEN/tuđi fault; data-health je izostavio `origin` pa dobio DB default `FAULT` bez `fault_id`.
 - [CI 48956030499] na `cb4612e` opet je pao: P2 ostaje van scope-a; F8 warranty fixture dobio je 500, equipment-scope fixture duplicate unique-key. MinIO `48956030496` je uspješan.
 - [CI 48956822146] na `39a5822` anotira samo dvije P2 greške; popravljeni F8/scope fixture-i i data-health nisu anotirani kao padovi. MinIO `48956822162` je uspješan.
-- [CI 48957421574] na `71d186a`: `phase4.integration.test.ts:683` i `equipment-scope.integration.test.ts:303` imaju očekivanje `APPROVED`/1; baseline je dao `OPEN`/0. MinIO `48957421591` je uspješan. Option A follow-up mijenja samo shared initial-status helper, ne test expectatione; novi CI rezultat čeka validaciju.
-- Nema anotiranog M05 P1 pada, ali to nije nezavisna potvrda prolaza. DB log/summary download završio je `EOF`; skip counts nisu provjereni.
-- Stability run [48984398588] pokrenuo je full Playwright suite 20 puta na `71d186a`: svih 5 shardova završilo je sa 0/4. Anotacije pokazuju OWNER/ADMIN smoke console guard koji prima `pageerror: Minified React error #418` na `smoke.spec.ts:93`. Job log download je `EOF`, nema artefakata, a `verify` job je preskočen; rezultat pojedinačnih P3 testova nije moguće potvrditi.
-- Standardni CI E2E shardovi, a11y i post-test preflight ostaju preskočeni/nepotvrđeni; lokalno je 64 testa u pet DB integration fajlova `skipped` bez DB URL-ova.
-- Option A P2 create/sync izmjena je implementirana kroz zajednički helper; CI/test rezultat za ovaj follow-up još nije potvrđen. `revise`/`>=` ostaju nepromijenjeni.
+- [CI 48957421574] na `71d186a`: oba P2 testa su očekivala `APPROVED`/1, baseline je dao `OPEN`/0; MinIO `48957421591` uspješan.
+- [CI 48990199949] na `b5c5a66` pao je na F8 fixture side effectu (dva B naloga), a ne na P2; log/artifact EOF. Fixture izolovan u `24b3b3c`.
+- [CI 48991095071] na `24b3b3c` prošao je web/DB testove, E2E `@smoke`/`@deep`, a11y i preflight; MinIO `48991095070` uspješan. P2 assertions nisu mijenjane.
+- Raniji CI log/summary download završio je `EOF`, pa taj run nije dao nezavisnu P1 potvrdu. Kasniji CI `48991095071` prošao je DB integracije i runtime preflight.
+- Stability [48984398588] na `71d186a`: 20x, svih 5 shardova 0/4; OWNER/ADMIN smoke #418 na `smoke.spec.ts:93`, log `EOF`, bez artefakata. CI `48991095071` kasnije je prošao jedan smoke/deep run; stability 20x nije ponovljen.
+- CI `48991095071` potvrdio je standardni E2E, a11y i post-test preflight. Lokalno 64 DB testa u pet fajlova `skipped` bez DB URL-ova.
+- Option A P2 create/sync prolazi u CI `48991095071`; assertions neizmijenjene. `revise`/`>=` bez promjene.

@@ -35,23 +35,24 @@ Crveno na neizmijenjenom kodu: [CI 48839351081](https://github.com/mudzy992/grad
 [CI 48954964207] na `dc9e38e` pao je na DB integracijama; anotacije bilježe P2, OPEN fault u warranty testu i neispravne M9 fixture-e. [MinIO 48954964223] je uspješan.
 [CI 48956030499] na `cb4612e` opet je pao: P2 ostaje crven; warranty test dobio 500, a scope fixture udario unique indeks. Data-health više nije anotiran kao pad.
 [MinIO 48956030496] je uspješan. [CI 48956822146] na `39a5822` ima samo dvije P2 anotacije (`OPEN`/0 umjesto `APPROVED`/1); F8/scope/data-health fixture greške više nisu anotirane. [MinIO 48956822162] je uspješan.
-[CI 48957421574] na `71d186a` imao je dvije Option A P2 greške: create je na baseline-u ostao `OPEN` umjesto očekivanog `APPROVED`; sync je bio `OPEN`/0 umjesto očekivanog `APPROVED`/1. [MinIO 48957421591] je uspješan. Follow-up mijenja zajedničko pravilo početnog statusa; test expectatione ne mijenja. CI validacija ovog follow-upa čeka novi SHA.
-DB log/summary download završio je `EOF`; nema anotiranog P1 pada, ali ni nezavisne potvrde prolaza.
-[CI 48984398588] je ručno pokrenuo 20 full-suite mjerenja na `71d186a`: svih 5 shardova bilježi 0/4 prolaza. Anotacije za OWNER/ADMIN navode `pageerror: Minified React error #418` u `smoke.spec.ts:93` (console guard). Job log download je `EOF`, artefakata nema, a `verify` job je preskočen; pojedinačni P3 ishod zato se ne može potvrditi ni iz ovih anotacija.
-Standardni E2E/a11y/post-test preflight ostaju neprolazni/nepotvrđeni. Lokalno 64 DB testa u pet fajlova `skipped` zbog DB URL-ova.
+[CI 48957421574] na `71d186a` imao je dvije Option A greške: create/sync je bio `OPEN`/0 umjesto očekivanog `APPROVED`/1. [MinIO 48957421591] je uspješan. Follow-up mijenja zajednički initial-status helper, ne test expectatione.
+[CI 48990199949] na `b5c5a66` pao je na F8 cross-tenant testu: approved-fault fixture je automatski otvorio dva naloga firme B. Log/artifact retrieval završio je `EOF`; fixture je izolovan u `24b3b3c`.
+[CI 48991095071] na `24b3b3c` prošao je cijeli verify, uključujući DB integracije, E2E `@smoke`/`@deep`, a11y i preflight; [MinIO 48991095070] je uspješan. Option A assertions su neizmijenjene i CI je zelen.
+[CI 48984398588] je ručno pokrenuo 20 mjerenja na `71d186a`: 5 shardova, svi 0/4; OWNER/ADMIN anotacije navode `pageerror: Minified React error #418` u `smoke.spec.ts:93`. Log `EOF`, bez artefakata; to nije dijagnoza uzroka.
+Kasniji CI `48991095071` prošao je jedan `@smoke`/`@deep` E2E run, ali 20x stability nije ponovljen i #418 kod nije mijenjan. Lokalno 64 DB testa u pet fajlova `skipped` bez DB URL-ova.
 
 `git log --oneline -- <fajl>` vraća `ba84fb7 test(m05): add approval and service-order regression tests` za svaki fajl ispod; commit je prethodio ovoj frazi.
 - `machine-fault.integration.test.ts`: revise i fault DB INSERT/UPDATE guard testovi padaju (`expected 200 to be 403`; `expected undefined to be truthy`).
 - `f8-service-orders.integration.test.ts`: baseline M9 API/DB OPEN-fault guardi padaju; dodani su API i DB INSERT/UPDATE testovi za approved link mismatch po tenant-u, mašini i projektu. DB suite lokalno `skipped` bez URL-ova.
-- `phase4.integration.test.ts` i `equipment-scope.integration.test.ts`: postojeći P2 create/sync testovi već očekuju `APPROVED`/1; baseline je davao `OPEN`/0. Njihove tvrdnje su netaknute; zajednički helper sada cilja odobreno ponašanje, a prolaz čeka validaciju.
-- `mehanizacija-deep.spec.ts`: P3 revise/M9/OWNER/ADMIN scenariji su u istom commitu; CI je preskočio E2E nakon pada integracijskih testova.
+- `phase4.integration.test.ts` i `equipment-scope.integration.test.ts`: postojeći P2 assertions ostaju `APPROVED`/1, neizmijenjeni; oba prolaze u CI `48991095071`. Lokalno su DB suite-i `skipped` bez URL-ova.
+- `mehanizacija-deep.spec.ts`: P3 revise/M9/OWNER/ADMIN scenariji su u `ba84fb7`; bili su preskočeni nakon ranijeg CI pada, a kasnije su prošli u CI `48991095071` jednom (`@deep`).
 
 | Nalaz | Regresioni test | Baseline izlaz | Minimalna ispravka | Zeleni izlaz koji treba dokazati |
 |---|---|---|---|---|
 | M05-F001 | API revise: PM/MECH postavlja `APPROVED` iznad praga; DB INSERT/UPDATE bez odobrenog zahtjeva. | [CI 48839351081] revise: `expected 200 to be 403`; DB INSERT/UPDATE guard: `expected undefined to be truthy`. | Revise vraća FORBIDDEN/`NEEDS_APPROVAL`; DB štiti INSERT/UPDATE i prag `>=`. | 403 bez status/revision/nalog upisa; DB odbija. OWNER/ADMIN approve uspije. |
 | M05-F002 | M9 POST `origin=FAULT` bez ID-a/neodobren kvar; DB INSERT/UPDATE sa nedostajućim, neodobrenim ili nepodudarnim fault linkom. | [CI 48839351081] M9 API za OPEN kvar: 200 (očekivano 403); service-order INSERT/UPDATE guard: `expected undefined to be truthy`. | `origin=FAULT` traži `faultId`; svaki ponuđeni link mora biti approved i podudarati tenant, mašinu i projekat; DB trigger provodi isto na INSERT/UPDATE. | API `FAULT_NOT_APPROVED` ili `NOT_FOUND`, bez dodatnog naloga/audita; DB odbija. M5 approve pravi tačno jedan nalog. |
 
-**P3 E2E:** `v2/apps/web/e2e/mehanizacija-deep.spec.ts` koristi `@deep-mehanizacija` za revise iznad praga, M9 nalog iz OPEN kvara te OWNER i ADMIN approve sa jednim nalogom. Spec je u `ba84fb7`; CI 48839351081 preskočio je E2E nakon pada testova, runtime nije provjeren.
+**P3 E2E:** `v2/apps/web/e2e/mehanizacija-deep.spec.ts` (`@deep-mehanizacija`) pokriva revise, M9 OPEN reject i OWNER/ADMIN approve. CI 48839351081 ga je preskočio; CI `48991095071` kasnije je prošao E2E `@deep` jednom. Stability 20x nije ponovljen.
 
 ## 2. Uloge i tok
 

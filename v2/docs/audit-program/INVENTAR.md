@@ -4,24 +4,21 @@
 
 Ovo je mapa prisutnih putanja i vlasništva, ne završetak audita. Ne tvrdi da su funkcije potpune, migracije primijenjene, testovi prolazni, deploy produkcijski ili pregled vlasnika obavljen. Mobilni izvorni kod nije inventarisan niti testiran.
 
-## M05 follow-up — P1/P3 stanje (2026-11-27)
+## M05 follow-up — P1/P3 + Option A P2 (2026-11-27)
 
-- Scope: P1/M05-F001/F002, P3 i Option A samo za dvije P2 create/sync CI greške; ostali M5/M7 van scope-a.
-- Crvena osnova je [CI 48839351081], SHA `ba84fb711281d024073d568c93a3646f8a6b262a`; [CI 48839351091] MinIO je uspješan na istom SHA.
-- Baseline: revise/M9 API 200 umjesto 403; DB guardovi su dozvolili INSERT/UPDATE. P2 je bio `OPEN`/0 umjesto `APPROVED`/1; fix čeka CI.
-- Izmijenjene su `v2/apps/web/src/server/machine-fault-revise.ts`, `v2/apps/web/src/server/service-order-service.ts` i njihove API rute.
-- Ugovor: `v2/packages/contracts/src/envelope.ts`; regenerisani `v2/packages/contracts/openapi.json`.
-- Nova aditivna migracija: `20261127140000_m05_f001_f002_guards/migration.sql`; ne mijenja postojeće redove.
-- Migracija nije izvršena/provjerena nad bazom; deploy zahtijeva Coolify `RUN_MIGRATIONS=true`.
-- P3: `v2/apps/web/e2e/mehanizacija-deep.spec.ts`, tag `@deep-mehanizacija`; revise, M9 OPEN reject te OWNER/ADMIN approve testovi.
-- E2E koristi seed naloge `vlasnik@demo.test` i `ured@demo.test`; seed nije mijenjan.
-- Lokalni ESLint, web/contracts typecheck, 22 contracts testa i OpenAPI generate/check su prošli.
-- Pet ciljnih DB integration fajlova dalo je 64 skipped jer DB URL nije postavljen; E2E nije pokrenut lokalno.
-- CI `48954964207`/`48956030499`: P2 i fixture padovi; MinIO `48956030496` je prošao.
-- CI `48956822146`/`48957421574`: P2 create/sync ostali crveni; MinIO `48956822162`/`48957421591` prošli.
-- Option A mijenja samo initial-status helper; assertions ostaju iste, post-fix CI čeka pokretanje.
-- Stability `48984398588`: 20x, 5 shardova 0/4; OWNER/ADMIN React #418 (`smoke.spec.ts:93`); log EOF, bez artefakata, P3 nije potvrđen.
-- 64 DB testa lokalno `skipped` bez URL-ova; standardni CI E2E/a11y/preflight nisu potvrđeni.
+- Scope: P1/M05-F001/F002, P3 i samo Option A za dvije P2 create/sync CI greške; ostali M5/M7 van scope-a.
+- Baseline [CI 48839351081], SHA `ba84fb711281d024073d568c93a3646f8a6b262a`; MinIO `48839351091` uspješan.
+- Baseline: revise/M9 API 200 umjesto 403; DB guardovi su dozvolili INSERT/UPDATE. P2 je bio `OPEN`/0 umjesto `APPROVED`/1.
+- P1 izmjene: revise/service-order API i aditivna migracija `20261127140000_m05_f001_f002_guards`; deployment migracije još nije provjeren.
+- P3 spec `v2/apps/web/e2e/mehanizacija-deep.spec.ts` (`@deep-mehanizacija`); seed nalozi nisu mijenjani.
+- Lokalno: ESLint/typecheck, 22 contracts testa i OpenAPI provjere prošli; pet DB fajlova dalo je 64 skip bez URL-ova; E2E nije pokrenut lokalno.
+- CI `48954964207`/`48956030499`: raniji P2 i fixture padovi; MinIO `48956030496` prošao.
+- CI `48956822146`/`48957421574`: samo dvije P2 create/sync tvrdnje ostale crvene; MinIO `48956822162`/`48957421591` prošli.
+- Option A mijenja shared initial-status helper; `revise`, `>=` i test expectatione ne mijenja.
+- CI `48990199949` na `b5c5a66` pao je na F8 cross-tenant testu jer approved-fault fixture otvorio dva B naloga; log/artifact download `EOF`.
+- Fixture izolovan u `24b3b3c`; CI `48991095071` prošao je full verify (web/DB tests, E2E, a11y, preflight). MinIO `48991095070` uspješan.
+- Stability `48984398588`: 20x, 5 shardova 0/4; OWNER/ADMIN React #418 (`smoke.spec.ts:93`), log `EOF`, bez artefakata. Kasniji jedan-shot E2E je prošao; stability nije ponovljen, #418 nije mijenjan.
+- Lokalna validacija ciljnog DB skupa i dalje je `skipped` bez DB URL-ova; no migration/deployment performed.
 
 Kasniji M06 CI dokaz: run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`; GitHub metadata `success`. Log API je završio EOF, pa detaljni sažeci nisu nezavisno provjereni.
 
