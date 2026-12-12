@@ -19,6 +19,8 @@ Ovo je mapa prisutnih putanja i vlasništva, ne završetak audita. Ne tvrdi da s
 - Fixture izolovan u `24b3b3c`; CI `48991095071` prošao je full verify (web/DB tests, E2E, a11y, preflight). MinIO `48991095070` uspješan.
 - Stability `48984398588`: 20x, 5 shardova 0/4; OWNER/ADMIN React #418 (`smoke.spec.ts:93`), log `EOF`, bez artefakata. Kasniji jedan-shot E2E je prošao; stability nije ponovljen, #418 nije mijenjan.
 - Lokalna validacija ciljnog DB skupa i dalje je `skipped` bez DB URL-ova; no migration/deployment performed.
+- [CI 48992844071](https://github.com/mudzy992/gradix/actions/runs/48992844071), SHA `6b9b02d`: `verify` uspješan; DB 88/0/0; web DB 574/0/0 kroz 81 suite. M05: `f8-service-orders` (20), `machine-fault` (7), `equipment-scope` (8), `data-health` (14) i `phase4` (15) green.
+- M05-F001/F002: dokazano u CI-ju, čeka vlasnički pregled.
 
 Kasniji M06 CI dokaz: run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`; GitHub metadata `success`. Log API je završio EOF, pa detaljni sažeci nisu nezavisno provjereni.
 

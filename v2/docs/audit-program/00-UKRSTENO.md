@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Pregledani ref:** `e7a37910a9c0a651d3d77a059592d755330b399c`. **Namjena:** G1 vlasnički pregled granica, S0/S1 i predloženog redoslijeda; ovo nije odobrenje za kodiranje.
 
-**Dokazni status:** nalazi su privremeni i statički. Testovi, app lint, typecheck, build, DB/RLS probe, deploy i pilot nisu pokrenuti. `origin/pilot-ready` nije pronađen; njegov sadržaj/deploy se ne pretpostavlja. Poslovni kod nije mijenjan.
+**Dokazni status:** G1 pregled je bio statički; kasniji M05 CI dokaz je naveden uz F001/F002. Za ostale module, deploy, pilot i staging pregled vlasnika ovdje nema novog dokaza. Poslovni kod nije mijenjan u ovom ukrštenom pregledu.
 
 ## Registar vlasnik → potrošači → mehanizam
 
@@ -24,7 +24,7 @@
 
 ## Jedinstveni registar nalaza S0/S1
 
-Sve težine su privremene, prepisane iz vlasničkih `01-AUDIT.md`; S2 nisu u ovom registru. Ujednačeno: prava uloga šira od specifikacije ostaju S1 (M09-F004, M10-F005); zaobilaženje odobrenja alternativnom rutom je S0 (M05-F001, M05-F002, M08-F002, M08-F003, M09-F003), kao i pogrešno knjiženje stvarnog iznosa (M09-F001, M09-F002).
+Sve težine su privremene, prepisane iz vlasničkih `01-AUDIT.md`; tabela sadrži S0/S1, a S2 su izostavljeni. Dvije privremene M05 S3 napomene navedene su odvojeno ispod tabele. Ujednačeno: prava uloga šira od specifikacije ostaju S1 (M09-F004, M10-F005); zaobilaženje odobrenja alternativnom rutom je S0 (M05-F001, M05-F002, M08-F002, M08-F003, M09-F003), kao i pogrešno knjiženje stvarnog iznosa (M09-F001, M09-F002).
 
 Predloženi redoslijed: `P1` zatvoriti opseg/uloge/odobrenje/ledger kapije; `P2` popraviti zajednički identitet, blokade i izvorni lifecycle; `P3` domenske obračune i upisne putanje; `P4` KPI/PDF/UI projekcije tek nakon izvora.
 
@@ -57,8 +57,8 @@ Predloženi redoslijed: `P1` zatvoriti opseg/uloge/odobrenje/ledger kapije; `P2`
 | M04-F006 | S1 | M04 | Putanja `keepUserAccount` ne opoziva članstvo/sesije. | P1 |
 | M04-F007 | S1 | M04 | Čišćenje priloga nema rezervni slučaj za deaktiviranog radnika ni fizičko brisanje. | P2 |
 | M04-F009 | S1 | M04 | Obaveze/uvoz radnika ne izvode odgovornog korisnika nadzornika. | P2 |
-| M05-F001 | S0 | M05 | `revise` kvara može direktno odobriti kvar iznad praga. | P1 |
-| M05-F002 | S0 | M05 | M9 nalog može nastati iz OPEN kvara mimo approval toka. | P1 |
+| M05-F001 | S0 | M05 | `revise` kvara može direktno odobriti kvar iznad praga. [CI 48992844071] — dokazano u CI-ju, čeka vlasnički pregled. | P1 |
+| M05-F002 | S0 | M05 | M9 nalog može nastati iz OPEN kvara mimo approval toka. [CI 48992844071] — dokazano u CI-ju, čeka vlasnički pregled. | P1 |
 | M05-F003 | S1 | M05 | Kvar ispod praga ostaje OPEN umjesto automatskog APPROVED. | P2 |
 | M06-F001 | S0 | M06 | PM PROJECTS opseg se zaobilazi na finansijskom read/budget/storno putu. | P1 |
 | M07-F001 | S1 | M07 | Prva djelimična WEEKLY sedmica resetuje mjesečni obračunski zbir. | P3 |
@@ -87,6 +87,11 @@ Predloženi redoslijed: `P1` zatvoriti opseg/uloge/odobrenje/ledger kapije; `P2`
 | M11-F001 | S1 | M11 | Warehouse API ne provodi PROJECTS opseg. | P1 |
 | M11-F002 | S1 | M11 | ACCOUNTANT vidi stock unit-cost podatke mimo definisanog prava. | P1 |
 | M12-F001 | S1 | M12 | `risky-projects` vraća KPI/iznose nedodijeljenih projekata. | P1 |
+
+## Privremene M05 napomene S3 (izvan tabele)
+
+- S3, privremeno: DB guard dopušta direktni `APPROVED` kad je procjena `NULL` (`v2/packages/db/migrations/20261127140000_m05_f001_f002_guards/migration.sql:29`). Bez popravke u ovom radu.
+- S3, privremeno: velika popravka može se razdijeliti u više kvarova ispod praga; prag se provjerava po kvaru (`v2/apps/web/src/server/machine-fault-approval.ts:13-18`). Bez popravke u ovom radu.
 
 ## Top 10 međumodulskih rizika
 

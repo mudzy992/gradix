@@ -64,3 +64,5 @@
 - Stability [48984398588] na `71d186a`: 20x, svih 5 shardova 0/4; OWNER/ADMIN smoke #418 na `smoke.spec.ts:93`, log `EOF`, bez artefakata. CI `48991095071` kasnije je prošao jedan smoke/deep run; stability 20x nije ponovljen.
 - CI `48991095071` potvrdio je standardni E2E, a11y i post-test preflight. Lokalno 64 DB testa u pet fajlova `skipped` bez DB URL-ova.
 - Option A P2 create/sync prolazi u CI `48991095071`; assertions neizmijenjene. `revise`/`>=` bez promjene.
+- [CI 48992844071](https://github.com/mudzy992/gradix/actions/runs/48992844071), SHA `6b9b02d`: verify uspješan; DB 88/0/0; web DB 574/0/0 (81 suite). M05: `f8-service-orders` (20), `machine-fault` (7), `equipment-scope` (8), `data-health` (14), `phase4` (15) green; E2E `@smoke`/`@deep`, a11y i preflight koraci uspješni.
+- M05-F001/F002: dokazano u CI-ju, čeka vlasnički pregled ([CI 48992844071]).
