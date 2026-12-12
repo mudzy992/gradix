@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · **Osnova:** [01-AUDIT.md](01-AUDIT.md), [specifikacija 05](../../specs/05-mehanizacija.md), `ODLUKE.md` (D-040), [RULES](../RULES.md).
 
-**Status:** vlasnik je potvrdio politiku ispod praga i uključivi prag; implementacija M05-F001/F002 slijedi nakon crvenih testova. M9 handoff je ograničen na vezu kvar→servisni nalog i opisan je u [00-VEZE.md](../00-VEZE.md).
+**Status:** Crveno na neizmijenjenom kodu: [CI 48839351081](https://github.com/mudzy992/gradix/actions/runs/48839351081), SHA `ba84fb711281d024073d568c93a3646f8a6b262a`; [MinIO 48839351091](https://github.com/mudzy992/gradix/actions/runs/48839351091) je uspješan. D-045 dopušta samo P1 (M05-F001/F002) i P3; P2 (M05-F003) nije odobren dok vlasnik ne odluči. Prag ostaje `>=`; bez drugih M5 površina i M7. M9 handoff je ograničen na vezu kvar→servisni nalog i opisan je u [00-VEZE.md](../00-VEZE.md).
 
 **Vlasnikova izjava (potvrda u ovom razgovoru):** create/sync ispod praga odmah postavlja `APPROVED`; `revise` nikad ne postavlja `APPROVED`; jednak prag koristi `>=` i traži OWNER/ADMIN odobrenje. `ODLUKE.md` nije mijenjan.
 
@@ -18,10 +18,10 @@ Mapiranje trenutnog koda prije ispravki; M9 je ograničen na kvar→servisni nal
 
 | Putanja/upis | Rola / DB principal | Trenutni status i veza naloga |
 |---|---|---|
-| `POST /api/machine-faults` → `createMachineFault` | `machines.fault.create`: OWNER, ADMIN, PROJECT_MANAGER, SITE_SUPERVISOR, MACHINE_OPERATOR, MECHANIC | Bez iznosa → `OPEN`; < prag → `APPROVED`; `>=` → `WAITING_APPROVAL` + OPEN zahtjev. Trigger otvara nalog na `APPROVED`. |
+| `POST /api/machine-faults` → `createMachineFault` | `machines.fault.create`: OWNER, ADMIN, PROJECT_MANAGER, SITE_SUPERVISOR, MACHINE_OPERATOR, MECHANIC | Bez iznosa i < prag trenutno → `OPEN` (ispod praga je P2, nije odobren); `>=` → `WAITING_APPROVAL` + OPEN zahtjev. Trigger otvara nalog na `APPROVED`. |
 | `POST /api/machine-faults/:id/revise` → `reviseMachineFault` | `machines.fault.revise`: OWNER, ADMIN, PROJECT_MANAGER, MECHANIC | Prima `APPROVED` kao validan status; UPDATE + revizija ne zatvaraju zahtjev. DB trigger zatim otvara nalog. |
 | `POST /api/machine-faults/:id/approve` / `reject` → `decide` | `machines.fault.approve`: OWNER, ADMIN | Approve traži `WAITING_APPROVAL` + OPEN zahtjev; prvo odobri zahtjev, zatim fault → `APPROVED` i trigger otvori nalog. Reject → zahtjev `REJECTED`, fault `CANCELLED`; cancel trigger gasi nalog ako postoji. |
-| `POST /api/sync/push` `machine_fault` → `applyFaultSyncItem` | Stavka: MACHINE_OPERATOR ili MECHANIC; širi push guard ne mijenja item-role provjeru | Create-only; < prag → `APPROVED`, `>=` → `WAITING_APPROVAL` + zahtjev, bez iznosa → `OPEN`; nema revise putanje. |
+| `POST /api/sync/push` `machine_fault` → `applyFaultSyncItem` | Stavka: MACHINE_OPERATOR ili MECHANIC; širi push guard ne mijenja item-role provjeru | Create-only; < prag trenutno ostaje `OPEN` (P2, nije odobren); `>=` → `WAITING_APPROVAL` + zahtjev, bez iznosa → `OPEN`; nema revise putanje. |
 | `POST /api/machine-daily-checks` kritični FAIL → `createDailyCheck` | `machines.check.create`: OWNER, ADMIN, PROJECT_MANAGER, SITE_SUPERVISOR, MACHINE_OPERATOR, MECHANIC | Kritični nalaz pravi `OPEN` fault bez procijenjenog iznosa/naloga. Sync `machine_daily_check` trenutno sprema pregled, ne kreira fault. |
 | DB `machine_faults_open_service_order` trigger (F4.2; funkcija zamijenjena F8.1) | DB principal s INSERT/UPDATE na fault tabeli | `AFTER INSERT OR UPDATE OF status`; bilo koji prelaz/unos u `APPROVED` pravi `origin=FAULT` nalog bez provjere zahtjeva/praga. Zaseban CANCELLED trigger ažurira postojeći nalog. |
 | `POST /api/service-orders` → `createServiceOrder`, `origin: FAULT` | `service.manage`: OWNER, ADMIN, PROJECT_MANAGER, MECHANIC | `faultId` nije obavezan; COMPANY scope preskače lookup, ostali provjeravaju samo postojanje i machine/project vezu. Ne provjerava `APPROVED`; može prihvatiti OPEN ili vezati ID uz drugi origin. |
@@ -30,14 +30,20 @@ Mapiranje trenutnog koda prije ispravki; M9 je ograničen na kvar→servisni nal
 
 ## 1.2 Nalazi: crveni test, baseline, minimalna ispravka
 
-Crveni runtime testovi nisu pokrenuti: zavisnosti nisu instalirane, a `DATABASE_URL` i `DATABASE_ADMIN_URL` nisu postavljeni. Pokušaj `corepack pnpm --filter @gradix/web test -- src/server/f8-service-orders.integration.test.ts` izašao je 1 prije Vitest-a: `Cannot find module .../apps/web/node_modules/vitest/vitest.mjs`. Testni ishod zato nije provjeren; statički dokaz nije runtime dokaz.
+Crveno na neizmijenjenom kodu: [CI 48839351081](https://github.com/mudzy992/gradix/actions/runs/48839351081), SHA `ba84fb711281d024073d568c93a3646f8a6b262a`, završio je `failure`. GitHub anotacije daju stvarne assertione; dohvat punog loga/artefakta završio je `EOF`. [MinIO 48839351091](https://github.com/mudzy992/gradix/actions/runs/48839351091) za isti SHA: `success`. Lokalni DB/E2E nisu pokrenuti.
 
-| Nalaz | Crveni test (prvi korak nakon potvrde) | Baseline izlaz | Minimalna ispravka | Zeleni izlaz koji treba dokazati |
+`git log --oneline -- <fajl>` vraća `ba84fb7 test(m05): add approval and service-order regression tests` za svaki fajl ispod; commit je prethodio ovoj frazi.
+- `machine-fault.integration.test.ts`: revise i fault DB INSERT/UPDATE guard testovi padaju (`expected 200 to be 403`; `expected undefined to be truthy`).
+- `f8-service-orders.integration.test.ts`: M9 API/DB INSERT/UPDATE guard testovi padaju (`expected 200 to be 403`; `expected undefined to be truthy`).
+- `phase4.integration.test.ts` i `equipment-scope.integration.test.ts`: P2 create/sync očekuju `APPROVED`/1, dobijaju `OPEN`/0; testovi ostaju netaknuta crvena kapija.
+- `mehanizacija-deep.spec.ts`: P3 revise/M9/OWNER/ADMIN scenariji su u istom commitu; CI je preskočio E2E nakon pada integracijskih testova.
+
+| Nalaz | Regresioni test | Baseline izlaz | Minimalna ispravka | Zeleni izlaz koji treba dokazati |
 |---|---|---|---|---|
-| M05-F001 | API revise: PM/MECH postavlja `APPROVED` iznad praga; DB INSERT/UPDATE bez odobrenog zahtjeva. | Nije pokrenuto; postojeći test pokriva `IN_PROGRESS`, ne direktni `APPROVED`. | API odbija `NEEDS_APPROVAL`; DB trigger čuva INSERT/UPDATE po pragu `>=` i zahtjevu. Create/sync ispod praga smije odobriti automatski. | 403, stanje/OPEN zahtjev ostaju, bez revisiona/naloga; DB odbija. OWNER/ADMIN approve uspije. |
-| M05-F002 | M9 POST `origin=FAULT` za OPEN kvar; DB INSERT/UPDATE naloga s tom vezom. | Nije pokrenuto; test `kvar unutar garancije nosi warranty_claim i trošak je 0,00` trenutno očekuje 200 za OPEN fault. | Servis traži `faultId` i `APPROVED`; DB trigger odbija neodobrenu fault vezu na INSERT/UPDATE. | API `FAULT_NOT_APPROVED`, bez naloga/audita; DB odbija. M5 approve pravi tačno jedan nalog. |
+| M05-F001 | API revise: PM/MECH postavlja `APPROVED` iznad praga; DB INSERT/UPDATE bez odobrenog zahtjeva. | [CI 48839351081] revise: `expected 200 to be 403`; DB INSERT/UPDATE guard: `expected undefined to be truthy`. | Revise vraća FORBIDDEN/`NEEDS_APPROVAL`; DB štiti INSERT/UPDATE i prag `>=`. | 403 bez status/revision/nalog upisa; DB odbija. OWNER/ADMIN approve uspije. |
+| M05-F002 | M9 POST `origin=FAULT` za OPEN kvar; DB INSERT/UPDATE naloga s tom vezom. | [CI 48839351081] M9 API za OPEN kvar: 200 (očekivano 403); service-order INSERT/UPDATE guard: `expected undefined to be truthy`. | Servis traži `faultId` i `APPROVED`; DB trigger odbija neodobrenu fault vezu na INSERT/UPDATE. | API `FAULT_NOT_APPROVED`, bez naloga/audita; DB odbija. M5 approve pravi tačno jedan nalog. |
 
-**Dizajn testova nakon odobrenja:** E2E u `v2/apps/web/e2e`, postojeća oznaka `@deep-mehanizacija`: revise iznad praga je odbijen; M9 odbija nalog iz OPEN kvara; OWNER i ADMIN odobravaju preko approve rute i nastaje tačno jedan nalog. Testovi nisu dodani niti pokrenuti.
+**P3 E2E:** `v2/apps/web/e2e/mehanizacija-deep.spec.ts` koristi `@deep-mehanizacija` za revise iznad praga, M9 nalog iz OPEN kvara te OWNER i ADMIN approve sa jednim nalogom. Spec je u `ba84fb7`; CI 48839351081 preskočio je E2E nakon pada testova, runtime nije provjeren.
 
 ## 2. Uloge i tok
 
@@ -61,7 +67,7 @@ Crveni runtime testovi nisu pokrenuti: zavisnosti nisu instalirane, a `DATABASE_
 
 Vlasnik potvrdio: create/sync sa procjenom strogo ispod praga odmah postavlja `APPROVED` i DB trigger otvara jedan servisni nalog; `revise` nikad ne postavlja `APPROVED`, ni ispod praga. Bez procjene troška kvar ostaje `OPEN`.
 
-Vlasnik potvrdio uključivi prag: iznos jednak ili veći od praga ide u `WAITING_APPROVAL` i zahtijeva OWNER/ADMIN tok. DB guard provjerava isti `>=` prag; ispod njega create/sync `APPROVED` ne traži approval request.
+Vlasnik potvrdio uključivi prag: iznos jednak ili veći od praga ide u `WAITING_APPROVAL` i zahtijeva OWNER/ADMIN tok. DB guard provjerava isti `>=` prag; ispod njega create/sync `APPROVED` ne traži approval request. D-045 ne odobrava implementaciju P2/M05-F003 u ovoj fazi.
 
 ### 2.3 Servisni nalog — M9 granica
 
@@ -90,8 +96,8 @@ Skriveno dugme nije sigurnosna kontrola. Direktni API zahtjev, M9 servis i DB tr
 
 ## 5. Preostala koordinacija
 
-- Vlasnik je potvrdio politiku ispod praga i `>=`; pojedinosti su zapisane u §2.2.
+- Prethodna vlasnikova potvrda politike ispod praga i `>=` ostaje u §2.2; D-045 odobrava samo P1/P3, a P2 ostaje van implementacije do vlasnikove odluke.
 - M9 je označen u inventaru/kodu, dok spec 05 §1.6.25 kaže Modul 8; neslaganje ostaje u `00-VEZE.md`, bez širenja ovog audita.
 - Ranije tačke 1–7 o istoj klasi greške na susjednim rutama ostaju na snazi; prije zatvaranja plana prenijeti postojeće kriterije/testove bez preformulisanja ili odbacivanja.
 
-Implementirati samo M05-F001/F002 i nužan create/sync status iz vlasnikove potvrde; bez širenja na druge M5 površine.
+D-045 scope: samo P1 (M05-F001/F002) i P3; P2 (M05-F003) nije odobren dok vlasnik ne odluči. Bez ostalih M5 površina i M7.

@@ -1,22 +1,27 @@
 # STATE — M05
 
 ## Završeno
-- Aktivna grana `arena/7b5ea9bf-gradix`; HEAD `4b11dfc`.
-- Etapa A write-path mapa u `05-mehanizacija/02-DIZAJN.md`.
-- Vlasnik potvrdio A: create/sync < prag → `APPROVED`; revise nikad ne postavlja `APPROVED`.
-- Vlasnik potvrdio `>=`: jednak prag traži OWNER/ADMIN approve. `ODLUKE.md` nije mijenjan.
-- `pnpm install --frozen-lockfile`, ESLint ciljanih fajlova i web typecheck prošli.
+- Aktivna grana `arena/7b5ea9bf-gradix`; CI baseline SHA `ba84fb711281d024073d568c93a3646f8a6b262a`.
+- [CI 48839351081] je crven; [MinIO 48839351091] je uspješan na istom SHA.
+- D-045 je zapisan doslovno u `ODLUKE.md`; `MODE.txt` je `IMPL M05`.
+- Prag `>=` ostaje; ova faza obuhvata samo P1 i P3, bez P2/M05-F003.
+- `git log --oneline -- <fajl>`: testni fajlovi su u `ba84fb7 test(m05): add approval and service-order regression tests`.
+- Taj testni commit prethodi frazi `KREĆEMO U KODIRANJE: 5`.
 
 ## U radu
-- Dodani regresioni testovi za revise, DB INSERT/UPDATE, OPEN M9 nalog, ispod-praga create/sync.
-- Testovi još nisu pokrenuti na DB-u; lokalni `DATABASE_URL`/`DATABASE_ADMIN_URL` nisu postavljeni.
-- Poslovni kod i migracija još nisu mijenjani; PR nije otvoren.
+- Crveno na neizmijenjenom kodu: revise vraća 200 umjesto očekivanog 403.
+- Fault DB INSERT/UPDATE guard testovi padaju: `expected undefined to be truthy`.
+- M9 API za OPEN fault vraća 200 umjesto 403; DB order INSERT/UPDATE guardovi padaju.
+- P2 create/sync testovi ostaju netaknuti: `OPEN`/0 umjesto očekivanog `APPROVED`/1.
+- P3 spec `mehanizacija-deep.spec.ts` ima revise, M9, OWNER i ADMIN scenarije; CI E2E je preskočio.
+- CI log/artefakt dohvat je završio `EOF`; sažeci skipped i ostali kriteriji nisu provjereni.
+- Lokalni DB/E2E testovi nisu pokrenuti.
 
 ## Sljedeće
-- Pushati testni baseline commit na ovu granu i sačuvati crveni CI izlaz na neizmijenjenom kodu.
-- Zatim implementirati samo M05-F001/F002 i potvrđeni create/sync prag.
-- Pokrenuti pun CI na konačnom SHA; PR tek kad su svi obavezni poslovi zeleni.
+- Minimalni P1 API/DB/M9 popravci i aditivna migracija; P3 E2E bez izmjene workflowa.
+- Seed ne dopunjavati osim ako testovi pokažu da je potrebno; izmjene samo u `apps/web/scripts`.
+- U Coolifyju primijeniti migracije uz `RUN_MIGRATIONS=true`.
+- Pokrenuti testove i puni CI; PR tek kad su traženi poslovi zeleni na tačnom SHA. Ne merge-ovati.
 
 ## Pitanja za vlasnika
-- Politika ispod praga i uključivost praga su razriješene; nema otvorene odluke koja blokira kod.
-- M8/M9 oznaka u specifikaciji ostaje zabilježena u `00-VEZE.md`, van opsega koda.
+- P2/M05-F003 nije odobren; čekati vlasnikovu odluku prije implementacije ispod praga.

@@ -44,3 +44,4 @@ D-041 | 2026-11-27 | M06 | Finansijski pregled PROJECT_MANAGER-a prati sesijski 
 D-042 | 2026-11-27 | M07 | Puni obračun s iznosima izvoze samo OWNER/ADMIN/ACCOUNTANT; PROJECT_MANAGER i SITE_SUPERVISOR mogu izvoziti samo sate, bez iznosa i satnica.
 D-043 | 2026-11-27 | M06 | PROJECT_MANAGER sa sesijskim opsegom PROJECTS mijenja budžet kroz POST /api/projects/:id/budget samo za projekte iz `ctx.projectIds`; dopunjuje D-041 koji uređuje pregled.
 D-044 | 2026-11-27 | M06 | KREĆEMO U KODIRANJE: 6 — vlasnik; obim P1, P2, P3, P5; P4, PM COMPANY opseg i WORKDAY iznosi nisu odobreni. (provjeriti)
+D-045 | 2026-12-12 | M05 | KREĆEMO U KODIRANJE: 5 — vlasnik; obim P1, P3; P2 nije odobren.
