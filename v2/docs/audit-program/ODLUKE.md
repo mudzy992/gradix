@@ -45,3 +45,4 @@ D-042 | 2026-11-27 | M07 | Puni obračun s iznosima izvoze samo OWNER/ADMIN/ACCO
 D-043 | 2026-11-27 | M06 | PROJECT_MANAGER sa sesijskim opsegom PROJECTS mijenja budžet kroz POST /api/projects/:id/budget samo za projekte iz `ctx.projectIds`; dopunjuje D-041 koji uređuje pregled.
 D-044 | 2026-11-27 | M06 | KREĆEMO U KODIRANJE: 6 — vlasnik; obim P1, P2, P3, P5; P4, PM COMPANY opseg i WORKDAY iznosi nisu odobreni. (provjeriti)
 D-045 | 2026-12-12 | M05 | KREĆEMO U KODIRANJE: 5 — vlasnik; obim P1, P3; P2 nije odobren.
+D-046 | 2026-11-27 | M05 | KREĆEMO U KODIRANJE: 5 — vlasnik; P2 odobren pod opcijom A; "Potvrđujem: P2 je odobren pod opcijom A. Kvar ispod praga je odmah APPROVED, revise nikad ne odobrava, jednak prag ostaje >=."
