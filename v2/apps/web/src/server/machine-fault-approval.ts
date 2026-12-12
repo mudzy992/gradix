@@ -1,4 +1,4 @@
-/** R5.5: create OPEN approval_request when fault cost exceeds threshold. */
+/** F4: shared initial-state rule for online create and offline sync. */
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { FAULT_COST_APPROVAL_THRESHOLD_CENTS } from "@gradix/domain";
@@ -6,16 +6,16 @@ import type { FaultStatus } from "./machine-fault-types";
 
 /**
  * F4 (spec 05 §1.6.24): prag odobrenja je PODATAK FIRME (`fault_approval_threshold_cents`).
- *
- * Bez parametra funkcija ostaje kompatibilna sa R5.5 (default 500 KM iz domena), pa stari
- * pozivaoci i testovi ne moraju znati za novu kolonu — ali svaki novi poziv prolazi prag firme.
+ * Poznat iznos ispod praga se odmah odobrava; `>=` prag traži odobrenje; nepoznat iznos ostaje OPEN.
+ * Bez parametra je prag kompatibilan sa R5.5 (default 500 KM iz domena), ali novi pozivi prolaze
+ * prag firme.
  */
 export function initialFaultStatus(
   estimatedCostCents: bigint | null,
   thresholdCents: bigint = FAULT_COST_APPROVAL_THRESHOLD_CENTS,
 ): FaultStatus {
   if (estimatedCostCents === null) return "OPEN";
-  return estimatedCostCents >= thresholdCents ? "WAITING_APPROVAL" : "OPEN";
+  return estimatedCostCents >= thresholdCents ? "WAITING_APPROVAL" : "APPROVED";
 }
 
 export async function insertFaultApprovalRequest(
