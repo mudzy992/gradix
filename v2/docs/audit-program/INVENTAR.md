@@ -17,10 +17,10 @@ Ovo je mapa prisutnih putanja i vlasništva, ne završetak audita. Ne tvrdi da s
 - E2E koristi seed naloge `vlasnik@demo.test` i `ured@demo.test`; seed nije mijenjan.
 - Lokalni ESLint, web/contracts typecheck, 22 contracts testa i OpenAPI generate/check su prošli.
 - Pet ciljnih DB integration fajlova dalo je 62 skipped jer DB URL nije postavljen; E2E nije pokrenut lokalno.
-- [CI 48954964207] na SHA `dc9e38e2b468660953f358e4c1b9e208b6408421` pao je na integration testovima; anotacije bilježe P2 i F8/data-health fixture regresije.
-- [CI 48954964223] MinIO je uspješan; CI log/artefakt download za verify završio je `EOF`.
+- [CI 48954964207] na `dc9e38e` pao je na integration testovima: P2 i F8/equipment/data-health fixture-i su anotirani.
+- [CI 48956030499] na `cb4612e` opet je pao: P2 očekivanje, F8 warranty 500 i equipment-scope unique-key; [MinIO 48956030496] je uspješan.
 - CI DB summary skip counts nisu provjereni; E2E shards, a11y i post-test preflight su preskočeni.
-- R1 follow-up vraća M9 `origin=FAULT`/approved/machine/project guard; F8, equipment-scope i data-health fixture-i su popravljeni, ali DB ponovni test čeka CI.
+- Lokalni follow-up zadržava M9 required-id/approved/machine/project guard i popravlja warranty/scope fixture-e; novi DB CI dokaz je na čekanju.
 
 Kasniji M06 CI dokaz: run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`; GitHub metadata `success`. Log API je završio EOF, pa detaljni sažeci nisu nezavisno provjereni.
 

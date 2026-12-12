@@ -3,22 +3,22 @@
 ## Završeno
 - Aktivna grana `arena/7b5ea9bf-gradix`; opseg samo P1/M05-F001/F002 i P3.
 - P2/M05-F003, ostali M5 i M7 nisu odobreni; prag ostaje `>=`.
-- Base CI `48839351081` je crven; `48954964207` pada na DB integration testovima.
-- `48954964223` MinIO je uspješan na SHA `dc9e38e2`; nema PR-a ni merge-a.
+- P1 implementation pushed u `dc9e38e`; fixture/audit follow-up pushed u `cb4612e`.
+- CI `48956030499` je crven; MinIO `48956030496` je zelen na istom SHA.
 
 ## U radu
-- `dc9e38e` je pushed; revise i approved-fault link guards su implementirani.
-- M9 zahtijeva `faultId` za `origin=FAULT`; svi linkovi provjeravaju approved/tenant/machine/project na API i DB.
-- R1 follow-up usklađuje F8 warranty, equipment-scope i data-health fixture-e sa guardom.
-- P2 CI anotacije `OPEN`/0 umjesto `APPROVED`/1 ostaju van scope-a; nisu mijenjane.
-- ESLint/typecheck, coverage/matrix checkeri prolaze; 62 DB integration testa `skipped` bez DB URL-ova.
-- E2E shards, a11y, post-test preflight i CI summary skip-counts još nisu potvrđeni.
-- `money.json` izmjena ostaje lokalna; hook nije zaobiđen i path nije staged.
+- Revise i DB/API approved-fault link guards: required `faultId` za `origin=FAULT`, tenant/machine/project match.
+- CI anotacije: P2 `OPEN`/0; F8 warranty 500; equipment-scope unique-key. Data-health više nije anotiran.
+- Lokalni follow-up izoluje warranty fixture od auto-order triggera; scope provjerava triggerom kreirani order.
+- Lokalni ESLint/typecheck i coverage/matrix checkeri prolaze; 62 DB testa `skipped` bez URL-ova.
+- Novi fixture follow-up još nije DB-provjeren; P1 hosted rezultat nije nezavisno potvrđen.
+- E2E shards, a11y, post-test preflight i CI summary skip counts nisu potvrđeni.
+- `money.json` izmjena ostaje lokalna, unstaged; hook nije zaobiđen.
 
 ## Sljedeće
-- Ponoviti lint/typecheck; push fixture follow-up samo na ovu granu i provjeriti novi CI.
-- P3/DB gate dokazati prije PR-a; PR arena → `v2-bootstrap` samo kad traženi gateovi prođu.
-- Ne merge-ovati; Coolify pregled migracije obavezno uz `RUN_MIGRATIONS=true`.
+- Commit/push lokalni fixture follow-up samo na aktivnu granu; pregledati nove CI anotacije.
+- Ne mijenjati P2; ne otvarati PR dok traženi DB/E2E/a11y/preflight gateovi nisu dokazani.
+- Coolify pregled migracije uz `RUN_MIGRATIONS=true`; ne merge-ovati.
 
 ## Pitanja za vlasnika
 - P2/M05-F003 ostaje na čekanju vlasnikove odluke.

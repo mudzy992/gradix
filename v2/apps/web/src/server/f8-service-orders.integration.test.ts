@@ -286,6 +286,16 @@ describeDb("F8 servis i održavanje — integraciono", () => {
       "SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [CO_A, faultId],
     ));
     expect(orders.rows).toHaveLength(0);
+
+    const withoutFaultId = await ordersPost(jsonRequest("http://t/api/service-orders", COOKIES.mech, {
+      machineId: MACHINE,
+      origin: "FAULT",
+      kind: "INTERNAL",
+      priority: "HIGH",
+      description: "Nalog iz kvara bez ID-a.",
+    }));
+    expect(withoutFaultId.status).toBe(403);
+    expect((await withoutFaultId.json() as { error?: { code?: string } }).error?.code).toBe("FAULT_NOT_APPROVED");
   });
 
   it("DB principal odbija INSERT servisnog naloga za OPEN kvar", async () => {
@@ -310,6 +320,22 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     }
     expect(error).toBeTruthy();
     expect(error instanceof Error ? error.message : String(error)).toContain("FAULT_NOT_APPROVED");
+
+    let missingIdError: unknown;
+    try {
+      await withCompany(app, companyId(CO_A), (client) => client.query(
+        `INSERT INTO service_orders
+           (id, company_id, machine_id, description, amount_cents, currency_code,
+            created_by, updated_by, origin, kind, priority)
+         VALUES ($1,$2,$3,'Direct FAULT bez ID-a',0,'BAM',$4,$4,'FAULT','INTERNAL','HIGH')`,
+        [`svo_m05_dbins_missing_${RUN}`, CO_A, MACHINE, USER_OWNER],
+      ));
+    } catch (caught) {
+      missingIdError = caught;
+    }
+    expect(missingIdError).toBeTruthy();
+    expect(missingIdError instanceof Error ? missingIdError.message : String(missingIdError)).toContain("FAULT_NOT_APPROVED");
+
     const orders = await withCompany(admin, companyId(CO_A), (client) => client.query(
       "SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [CO_A, faultId],
     ));
@@ -716,9 +742,10 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     );
     expect(done.status).toBe(200);
 
-    // U M9 se fault link koristi samo za odobren kvar; ovaj test cilja warranty obračun.
+    // Isolate warranty calculation from the auto-order trigger; M05 handoff is covered separately.
     const faultId = `flt_f8w_${RUN}`;
     await withCompany(admin, companyId(CO_A), async (client) => {
+      await client.query("SET LOCAL session_replication_role = replica");
       await client.query(
         `INSERT INTO machine_faults (id, company_id, machine_id, reported_at, title, priority, status, created_by, updated_by)
          VALUES ($1,$2,$3, now(), 'Kvar u garanciji', 'LOW', 'APPROVED', $4, $4)`,

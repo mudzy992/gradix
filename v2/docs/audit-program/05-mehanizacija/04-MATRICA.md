@@ -54,7 +54,8 @@
 
 `COVERED` znači da imenovani test postoji, ne da je prošao. Crveno na neizmijenjenom kodu: [CI 48839351081](https://github.com/mudzy992/gradix/actions/runs/48839351081), SHA `ba84fb711281d024073d568c93a3646f8a6b262a`; testni commit `ba84fb7` je prije autorizacije.
 - Baseline anotacije: revise/M9 API `expected 200 to be 403`; fault/service-order DB guardovi `expected undefined to be truthy`.
-- [CI 48954964207] na SHA `dc9e38e2b468660953f358e4c1b9e208b6408421` pao je na DB integration testovima. Anotacije: P2 `OPEN`/0 umjesto `APPROVED`/1; F8 warranty fixture je linkovao OPEN fault; equipment-scope fixture je linkovao OPEN/tuđi fault; data-health fixture je izostavio `origin` pa dobio DB default `FAULT` bez `fault_id`. Te fixture-e se sada usklađuje sa pravilima bez širenja M9 ponašanja.
-- M05 P1 testovi nisu među anotiranim padovima; bez testa/summary loga to nije nezavisna potvrda prolaza. Log i artefakt dohvat završili su `EOF`; DB summary skip counts nisu provjereni.
+- [CI 48954964207] na SHA `dc9e38e2b468660953f358e4c1b9e208b6408421` pao je na DB integration testovima. Anotacije: P2 `OPEN`/0 umjesto `APPROVED`/1; F8 warranty fixture je linkovao OPEN fault; equipment-scope fixture je linkovao OPEN/tuđi fault; data-health je izostavio `origin` pa dobio DB default `FAULT` bez `fault_id`.
+- [CI 48956030499] na `cb4612e` opet je pao: P2 ostaje van scope-a; F8 warranty fixture dobio je 500, equipment-scope fixture duplicate unique-key. Novi lokalni fixture follow-up još nije CI-provjeren; MinIO `48956030496` je uspješan.
+- M05 P1 testovi nisu među anotiranim padovima; to nije nezavisna potvrda prolaza. DB log/summary download završio je `EOF`; skip counts nisu provjereni.
 - E2E shard, a11y i post-test preflight preskočeni su nakon integration pada; lokalno je 62 testa u pet DB integration fajlova `skipped` jer DB URL-ovi nisu postavljeni.
 - P2 create/sync crvena kapija ostaje netaknuta; P2/M05-F003 nije odobren.

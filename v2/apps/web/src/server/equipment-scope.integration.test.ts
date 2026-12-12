@@ -109,17 +109,20 @@ describeDb("equipment PROJECTS/SELF boundaries", () => {
     expect(await getServiceOrder(app, {...projects, projectIds: []}, ownOrder)).toBeNull();
     expect((await updateServiceOrder(app, self, ownOrder, {assignedMechanicWorkerId:otherWorker})).outcome).toBe("NOT_FOUND");
     expect((await updateServiceOrder(app, projects, ownOrder, {description:"allowed"})).outcome).toBe("OK");
-    await withCompany(admin, companyId(co), async c => {
+    const hiddenOrderId = await withCompany(admin, companyId(co), async c => {
       await c.query("UPDATE machine_faults SET status='APPROVED' WHERE company_id=$1 AND id=$2", [co,peerFault]);
-      await c.query("UPDATE service_orders SET fault_id=$3 WHERE company_id=$1 AND id=$2", [co,ownOrder,peerFault]);
+      const linked = await c.query<{ id: string }>(
+        "SELECT id FROM service_orders WHERE company_id=$1 AND fault_id=$2", [co,peerFault],
+      );
+      const linkedOrderId = linked.rows[0]?.id;
+      if (!linkedOrderId) throw new Error("approved fault did not open its service order");
+      await c.query("UPDATE service_orders SET assigned_mechanic_worker_id=$3 WHERE company_id=$1 AND id=$2", [co,linkedOrderId,worker]);
+      return linkedOrderId;
     });
-    const detail = await getServiceOrder(app, self, ownOrder);
+    const detail = await getServiceOrder(app, self, hiddenOrderId);
     expect(detail?.order.fault_id).toBeNull();
     expect(detail?.order.fault_title).toBeNull();
-    expect((await finishServiceOrder(app, self, ownOrder, {})).outcome).toBe("NOT_FOUND");
-    await withCompany(admin, companyId(co), c => c.query(
-      "UPDATE service_orders SET fault_id=NULL WHERE company_id=$1 AND id=$2", [co,ownOrder],
-    ));
+    expect((await finishServiceOrder(app, self, hiddenOrderId, {})).outcome).toBe("NOT_FOUND");
     expect((await reviseMachineFault(app, self, ownFault, {reason:"Dovoljno dug razlog",payload:{}})).outcome).toBe("OK");
   });
 
