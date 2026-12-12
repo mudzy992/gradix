@@ -34,6 +34,9 @@ export async function POST(
       { reason: body.reason, payload: body.payload ?? {} },
     );
     if (outcome.outcome === "FORBIDDEN") {
+      if (outcome.code === "NEEDS_APPROVAL") {
+        return fail("NEEDS_APPROVAL", outcome.message ?? "Odobrenje traži OWNER/ADMIN approve tok.");
+      }
       return fail("FORBIDDEN", outcome.message ?? "Nemate pravo ispravke.");
     }
     if (outcome.outcome === "CONFLICT") return fail("CONFLICT", outcome.message);

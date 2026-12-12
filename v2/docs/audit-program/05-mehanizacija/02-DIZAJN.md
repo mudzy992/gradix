@@ -14,23 +14,23 @@ M9 je vlasnik `/api/service-orders/**` i `service_orders`; M5 je vlasnik kvara i
 
 ### 1.1 Etapa A — statički inventar upisnih puteva
 
-Mapiranje trenutnog koda prije ispravki; M9 je ograničen na kvar→servisni nalog, ne audit modula.
+Mapa upisnih puteva; crveni baseline je u §1.2, a ciljna P1 zaštita je označena u relevantnim redovima. M9 je ograničen na kvar→servisni nalog.
 
 | Putanja/upis | Rola / DB principal | Trenutni status i veza naloga |
 |---|---|---|
 | `POST /api/machine-faults` → `createMachineFault` | `machines.fault.create`: OWNER, ADMIN, PROJECT_MANAGER, SITE_SUPERVISOR, MACHINE_OPERATOR, MECHANIC | Bez iznosa i < prag trenutno → `OPEN` (ispod praga je P2, nije odobren); `>=` → `WAITING_APPROVAL` + OPEN zahtjev. Trigger otvara nalog na `APPROVED`. |
-| `POST /api/machine-faults/:id/revise` → `reviseMachineFault` | `machines.fault.revise`: OWNER, ADMIN, PROJECT_MANAGER, MECHANIC | Prima `APPROVED` kao validan status; UPDATE + revizija ne zatvaraju zahtjev. DB trigger zatim otvara nalog. |
+| `POST /api/machine-faults/:id/revise` → `reviseMachineFault` | `machines.fault.revise`: OWNER, ADMIN, PROJECT_MANAGER, MECHANIC | `APPROVED` vraća FORBIDDEN/`NEEDS_APPROVAL` prije UPDATE-a i revision upisa; approve je zasebna ruta. |
 | `POST /api/machine-faults/:id/approve` / `reject` → `decide` | `machines.fault.approve`: OWNER, ADMIN | Approve traži `WAITING_APPROVAL` + OPEN zahtjev; prvo odobri zahtjev, zatim fault → `APPROVED` i trigger otvori nalog. Reject → zahtjev `REJECTED`, fault `CANCELLED`; cancel trigger gasi nalog ako postoji. |
 | `POST /api/sync/push` `machine_fault` → `applyFaultSyncItem` | Stavka: MACHINE_OPERATOR ili MECHANIC; širi push guard ne mijenja item-role provjeru | Create-only; < prag trenutno ostaje `OPEN` (P2, nije odobren); `>=` → `WAITING_APPROVAL` + zahtjev, bez iznosa → `OPEN`; nema revise putanje. |
 | `POST /api/machine-daily-checks` kritični FAIL → `createDailyCheck` | `machines.check.create`: OWNER, ADMIN, PROJECT_MANAGER, SITE_SUPERVISOR, MACHINE_OPERATOR, MECHANIC | Kritični nalaz pravi `OPEN` fault bez procijenjenog iznosa/naloga. Sync `machine_daily_check` trenutno sprema pregled, ne kreira fault. |
-| DB `machine_faults_open_service_order` trigger (F4.2; funkcija zamijenjena F8.1) | DB principal s INSERT/UPDATE na fault tabeli | `AFTER INSERT OR UPDATE OF status`; bilo koji prelaz/unos u `APPROVED` pravi `origin=FAULT` nalog bez provjere zahtjeva/praga. Zaseban CANCELLED trigger ažurira postojeći nalog. |
-| `POST /api/service-orders` → `createServiceOrder`, `origin: FAULT` | `service.manage`: OWNER, ADMIN, PROJECT_MANAGER, MECHANIC | `faultId` nije obavezan; COMPANY scope preskače lookup, ostali provjeravaju samo postojanje i machine/project vezu. Ne provjerava `APPROVED`; može prihvatiti OPEN ili vezati ID uz drugi origin. |
-| Direktni `INSERT/UPDATE service_orders(fault_id, origin)` | `gradix_app` ima SELECT/INSERT/UPDATE; RLS je tenant-scope | FK/unikat provjeravaju vezu/duplikat, ne status odobrenja ni origin↔fault obaveznost; nema DB status guarda za vezu. |
+| DB `machine_faults_open_service_order` trigger (F4.2; funkcija zamijenjena F8.1) | DB principal s INSERT/UPDATE na fault tabeli | Postojeći AFTER trigger otvara nalog na `APPROVED`; nova BEFORE zaštita prethodno traži APPROVED zahtjev za poznat iznos `>=` praga. CANCELLED trigger ostaje neizmijenjen. |
+| `POST /api/service-orders` → `createServiceOrder`, `origin: FAULT` | `service.manage`: OWNER, ADMIN, PROJECT_MANAGER, MECHANIC | `origin: FAULT` traži `faultId`; svaki proslijeđeni `faultId` provjerava tenant, machine/project i `status=APPROVED`. Ostali M9 tokovi nisu prošireni. |
+| Direktni `INSERT/UPDATE service_orders(fault_id, origin)` | `gradix_app` ima SELECT/INSERT/UPDATE; RLS je tenant-scope | Aditivni DB guard za svaki fault link traži `APPROVED` i podudaran tenant/machine/project; `origin=FAULT` traži `fault_id`. |
 | `openPreventiveOrders` → `maintenance-service.ts` | worker / poziv maintenance API-ja | Upisuje `origin=PREVENTIVE`, `fault_id` izostavljen; nije putanja koja veže kvar. `service-order-patch.ts` ne mijenja `fault_id` ni `origin`. |
 
 ## 1.2 Nalazi: crveni test, baseline, minimalna ispravka
 
-Crveno na neizmijenjenom kodu: [CI 48839351081](https://github.com/mudzy992/gradix/actions/runs/48839351081), SHA `ba84fb711281d024073d568c93a3646f8a6b262a`, završio je `failure`. GitHub anotacije daju stvarne assertione; dohvat punog loga/artefakta završio je `EOF`. [MinIO 48839351091](https://github.com/mudzy992/gradix/actions/runs/48839351091) za isti SHA: `success`. Lokalni DB/E2E nisu pokrenuti.
+Crveno na neizmijenjenom kodu: [CI 48839351081](https://github.com/mudzy992/gradix/actions/runs/48839351081), SHA `ba84fb711281d024073d568c93a3646f8a6b262a`, završio je `failure`. GitHub anotacije daju stvarne assertione; dohvat punog loga/artefakta završio je `EOF`. [MinIO 48839351091](https://github.com/mudzy992/gradix/actions/runs/48839351091) za isti SHA: `success`. Lokalni pokušaj preskočio je 48 DB integracijskih testova zbog nedostatka DB URL-ova; E2E runtime nije pokrenut.
 
 `git log --oneline -- <fajl>` vraća `ba84fb7 test(m05): add approval and service-order regression tests` za svaki fajl ispod; commit je prethodio ovoj frazi.
 - `machine-fault.integration.test.ts`: revise i fault DB INSERT/UPDATE guard testovi padaju (`expected 200 to be 403`; `expected undefined to be truthy`).
@@ -71,17 +71,17 @@ Vlasnik potvrdio uključivi prag: iznos jednak ili veći od praga ide u `WAITING
 
 ### 2.3 Servisni nalog — M9 granica
 
-`origin: FAULT` u M9 mora imati `faultId` i ne smije stvoriti nalog dok povezani kvar nije odobren; drugi `origin` ne smije vezati kvar. M9 servis provjerava status kvara, tenant, mašinu i projekat; DB FK/guard sprečava drugi upisni put. Automatski trigger ostaje idempotentan po `company_id, fault_id`.
+`origin: FAULT` u M9 mora imati `faultId`; svaki proslijeđeni `faultId` mora biti odobren i odgovarati tenant-u, mašini i projektu. API i DB odbijaju vezu na neodobren kvar. Ovo ne mijenja druge M9 tokove; automatski trigger ostaje idempotentan po `company_id, fault_id`.
 
 Spec 05 §1.6.25 kaže Modul 8, a inventar i sadašnji kod servisnih naloga su M9; broj modula ostaje zabilježen u `00-VEZE.md`, bez pretpostavke da su M8/M9 isti ownership.
 
 ## 3. API i DB zaštita
 
-- U `reviseMachineFault` odbiti `payload.status === 'APPROVED'` iznad praga prije `UPDATE` i prije append-only revision upisa; vratiti stabilni kod `NEEDS_APPROVAL`.
+- U `reviseMachineFault` odbiti svaki `payload.status === 'APPROVED'` prije `UPDATE` i append-only revision upisa; vratiti stabilni kod `NEEDS_APPROVAL`.
 - U `approveMachineFault` zadržati role/scope/state provjere i atomski ažurirati odobreni zahtjev i kvar. Provjeriti da se odobreni zahtjev odnosi na isti tenant, kvar, iznos i valutu.
-- PostgreSQL `CHECK` ne provjerava drugu tabelu. Aditivni DB guard na fault INSERT/UPDATE dopušta automatski `APPROVED` ispod praga; na `>=` traži odgovarajući `approval_requests.status='APPROVED'`.
+- PostgreSQL `CHECK` ne provjerava drugu tabelu. Aditivni DB guard na fault INSERT/UPDATE dopušta postojeće `APPROVED` putanje bez procjene i ispod praga; za poznat iznos `>=` praga traži odgovarajući `approval_requests.status='APPROVED'`.
 - Guard pokriva INSERT i UPDATE `APPROVED`; trigger za servisni nalog radi tek nakon uspješne validacije. Zahtjev mora odgovarati istom tenant-u, kvaru, iznosu i valuti.
-- U M9 API-ju provjeriti `fault.status='APPROVED'` za fault-origin nalog i odbiti neodobren kvar stabilnim kodom, npr. `FAULT_NOT_APPROVED`; zadržati DB ograničenje veze i jedinstvenosti.
+- U M9 API-ju odbiti svaki proslijeđeni `faultId` čiji kvar nije `APPROVED`, stabilnim kodom `FAULT_NOT_APPROVED`; `origin=FAULT` traži `faultId`. Ostali M9 tokovi nisu predmet izmjene.
 - Dodati integracione testove kroz API i DB principal: odbijanje bez side-effecta, uspješan approve i tačno jedan nalog, direct DB insert/update bez odobrenja odbijen, M9 create nad `OPEN` kvarom odbijen.
 
 ## 4. Postojeća UI površina

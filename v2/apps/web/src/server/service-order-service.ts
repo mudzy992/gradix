@@ -188,13 +188,34 @@ export async function createServiceOrder(
         || (actor.scope === "SELF" && !await isActorWorker(client, actor, input.assignedMechanicWorkerId))) {
       return { outcome: "NOT_FOUND" as const, code: "NOT_FOUND", message: "Mašina ili projekat ne postoji." };
     }
-    if (actor.scope !== "COMPANY" && input.faultId) {
-      if (!await equipmentRecordAllowed(client, actor, "fault", input.faultId)) {
+    if (input.origin === "FAULT" && !input.faultId) {
+      return {
+        outcome: "FORBIDDEN" as const,
+        code: "FAULT_NOT_APPROVED",
+        message: "Nalog iz kvara traži faultId i prethodno odobrenje.",
+      };
+    }
+    if (input.faultId) {
+      if (actor.scope !== "COMPANY" && !await equipmentRecordAllowed(client, actor, "fault", input.faultId)) {
         return { outcome: "NOT_FOUND" as const, code: "NOT_FOUND", message: "Kvar ne postoji." };
       }
-      const fault = await client.query("SELECT id FROM public.machine_faults WHERE company_id=$1 AND id=$2 AND machine_id=$3 AND project_id=$4",
-        [actor.companyId, input.faultId, input.machineId, input.projectId]);
-      if (!fault.rows[0]) return { outcome: "NOT_FOUND" as const, code: "NOT_FOUND", message: "Kvar ne postoji." };
+      const fault = await client.query<{ status: string; machine_id: string; project_id: string | null }>(
+        `SELECT status, machine_id, project_id FROM public.machine_faults
+          WHERE company_id=$1 AND id=$2`,
+        [actor.companyId, input.faultId],
+      );
+      const linkedFault = fault.rows[0];
+      if (!linkedFault || linkedFault.machine_id !== input.machineId
+          || linkedFault.project_id !== (input.projectId ?? null)) {
+        return { outcome: "NOT_FOUND" as const, code: "NOT_FOUND", message: "Kvar ne postoji." };
+      }
+      if (linkedFault.status !== "APPROVED") {
+        return {
+          outcome: "FORBIDDEN" as const,
+          code: "FAULT_NOT_APPROVED",
+          message: "Servisni nalog ne može biti vezan za neodobren kvar.",
+        };
+      }
     }
     const machine = await client.query<{ id: string }>(
       "SELECT id FROM public.machines WHERE company_id = $1 AND id = $2",

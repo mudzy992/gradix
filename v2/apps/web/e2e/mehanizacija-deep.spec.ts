@@ -155,25 +155,43 @@ test.describe("M05 fault approval", { tag: ["@deep", "@deep-mehanizacija"] }, ()
     expect(rows.filter((row) => row.fault_id === faultId)).toHaveLength(0);
   });
 
-  for (const [role, email] of [["OWNER", E2E_USERS.owner], ["ADMIN", E2E_USERS.admin]] as const) {
-    test(`${role} approve otvara tačno jedan servisni nalog`, async ({ page }) => {
-      const { machine, faultId } = await createFaultScenario(page, email, "700.00");
-      const approve = await apiPost(page, `/api/machine-faults/${faultId}/approve`, {});
-      expect(approve.status).toBe(200);
+  test("OWNER approve otvara tačno jedan servisni nalog", async ({ page }) => {
+    const { machine, faultId } = await createFaultScenario(page, E2E_USERS.owner, "700.00");
+    const approve = await apiPost(page, `/api/machine-faults/${faultId}/approve`, {});
+    expect(approve.status).toBe(200);
 
-      const faultsResponse = await apiGet(page, "/api/machine-faults");
-      const faults = (faultsResponse.body as {
-        data?: { faults?: Array<{ id: string; status: string; approval_status: string | null }> };
-      }).data?.faults ?? [];
-      expect(faults.find((fault) => fault.id === faultId)).toMatchObject({
-        status: "APPROVED",
-        approval_status: "APPROVED",
-      });
-      const ordersResponse = await apiGet(page, `/api/service-orders?machine=${machine.id}`);
-      const orders = (ordersResponse.body as {
-        data?: { orders?: Array<{ fault_id: string | null; origin: string }> };
-      }).data?.orders ?? [];
-      expect(orders.filter((order) => order.fault_id === faultId && order.origin === "FAULT")).toHaveLength(1);
+    const faultsResponse = await apiGet(page, "/api/machine-faults");
+    const faults = (faultsResponse.body as {
+      data?: { faults?: Array<{ id: string; status: string; approval_status: string | null }> };
+    }).data?.faults ?? [];
+    expect(faults.find((fault) => fault.id === faultId)).toMatchObject({
+      status: "APPROVED",
+      approval_status: "APPROVED",
     });
-  }
+    const ordersResponse = await apiGet(page, `/api/service-orders?machine=${machine.id}`);
+    const orders = (ordersResponse.body as {
+      data?: { orders?: Array<{ fault_id: string | null; origin: string }> };
+    }).data?.orders ?? [];
+    expect(orders.filter((order) => order.fault_id === faultId && order.origin === "FAULT")).toHaveLength(1);
+  });
+
+  test("ADMIN approve otvara tačno jedan servisni nalog", async ({ page }) => {
+    const { machine, faultId } = await createFaultScenario(page, E2E_USERS.admin, "700.00");
+    const approve = await apiPost(page, `/api/machine-faults/${faultId}/approve`, {});
+    expect(approve.status).toBe(200);
+
+    const faultsResponse = await apiGet(page, "/api/machine-faults");
+    const faults = (faultsResponse.body as {
+      data?: { faults?: Array<{ id: string; status: string; approval_status: string | null }> };
+    }).data?.faults ?? [];
+    expect(faults.find((fault) => fault.id === faultId)).toMatchObject({
+      status: "APPROVED",
+      approval_status: "APPROVED",
+    });
+    const ordersResponse = await apiGet(page, `/api/service-orders?machine=${machine.id}`);
+    const orders = (ordersResponse.body as {
+      data?: { orders?: Array<{ fault_id: string | null; origin: string }> };
+    }).data?.orders ?? [];
+    expect(orders.filter((order) => order.fault_id === faultId && order.origin === "FAULT")).toHaveLength(1);
+  });
 });

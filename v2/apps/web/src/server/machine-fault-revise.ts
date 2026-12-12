@@ -46,6 +46,13 @@ export async function reviseMachineFault(
         return { outcome: "VALIDATION_FAILED", code: "STATUS", message: "Status nije validan." };
       }
       const nextStatus = nextStatusRaw as FaultStatus;
+      if (nextStatus === "APPROVED") {
+        return {
+          outcome: "FORBIDDEN",
+          code: "NEEDS_APPROVAL",
+          message: "Kvar se odobrava samo kroz OWNER/ADMIN approve tok.",
+        };
+      }
       if (nextStatus === "IN_PROGRESS" || nextStatus === "DONE") {
         const cost = row.estimated_cost_cents === null ? null : BigInt(row.estimated_cost_cents);
         const allowed = await canProgressWithCost(

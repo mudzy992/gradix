@@ -1,27 +1,29 @@
-# STATE — M05
+# STATE — M05 P1/P3
 
 ## Završeno
-- Aktivna grana `arena/7b5ea9bf-gradix`; CI baseline SHA `ba84fb711281d024073d568c93a3646f8a6b262a`.
-- [CI 48839351081] je crven; [MinIO 48839351091] je uspješan na istom SHA.
-- D-045 je zapisan doslovno u `ODLUKE.md`; `MODE.txt` je `IMPL M05`.
-- Prag `>=` ostaje; ova faza obuhvata samo P1 i P3, bez P2/M05-F003.
-- `git log --oneline -- <fajl>`: testni fajlovi su u `ba84fb7 test(m05): add approval and service-order regression tests`.
-- Taj testni commit prethodi frazi `KREĆEMO U KODIRANJE: 5`.
+- Aktivna grana `arena/7b5ea9bf-gradix`; autorizovan je samo P1/M05-F001/F002 i P3.
+- P2/M05-F003, ostali M5 i M7 nisu odobreni; prag ostaje `>=`.
+- Crveni baseline: [CI 48839351081], SHA `ba84fb711281d024073d568c93a3646f8a6b262a`.
+- [CI 48839351091] MinIO je uspješan za isti baseline SHA.
+- Testovi su bili u `ba84fb7` prije autorizacije; anotacije bilježe 200/403 i neuspjele DB guard assertione.
+- Dodani su `NEEDS_APPROVAL` i `FAULT_NOT_APPROVED`; OpenAPI je regenerisan/provjeren.
+- P3 spec je u `v2/apps/web/e2e/mehanizacija-deep.spec.ts`, tag `@deep-mehanizacija`; seed nije mijenjan.
 
 ## U radu
-- Crveno na neizmijenjenom kodu: revise vraća 200 umjesto očekivanog 403.
-- Fault DB INSERT/UPDATE guard testovi padaju: `expected undefined to be truthy`.
-- M9 API za OPEN fault vraća 200 umjesto 403; DB order INSERT/UPDATE guardovi padaju.
-- P2 create/sync testovi ostaju netaknuti: `OPEN`/0 umjesto očekivanog `APPROVED`/1.
-- P3 spec `mehanizacija-deep.spec.ts` ima revise, M9, OWNER i ADMIN scenarije; CI E2E je preskočio.
-- CI log/artefakt dohvat je završio `EOF`; sažeci skipped i ostali kriteriji nisu provjereni.
-- Lokalni DB/E2E testovi nisu pokrenuti.
+- Revise odbija svaki `status=APPROVED` prije revision upisa; M9 provjerava odobreni fault link.
+- Nova aditivna migracija: `20261127140000_m05_f001_f002_guards/migration.sql`; postojeći redovi se ne prepravljaju.
+- Lokalni ESLint, web/contracts typecheck, 22 contracts testa i OpenAPI generate/check su prošli.
+- Četiri DB integration fajla: 48 testova `skipped`; nema DATABASE_URL/DATABASE_ADMIN_URL.
+- E2E i migracija nisu izvršeni nad bazom; zelen DB/API/E2E dokaz još nedostaje.
+- Hook odbija staged `v2/quality/registry/application/money.json` kao van M05 allowlist-e; izmjena je lokalna.
+- CI nakon izmjena nije provjeren; summaries, E2E shards, a11y i preflight nisu potvrđeni.
+- P2 create/sync testovi ostaju netaknuta crvena kapija (`OPEN`/0 umjesto `APPROVED`/1).
 
 ## Sljedeće
-- Minimalni P1 API/DB/M9 popravci i aditivna migracija; P3 E2E bez izmjene workflowa.
-- Seed ne dopunjavati osim ako testovi pokažu da je potrebno; izmjene samo u `apps/web/scripts`.
-- U Coolifyju primijeniti migracije uz `RUN_MIGRATIONS=true`.
-- Pokrenuti testove i puni CI; PR tek kad su traženi poslovi zeleni na tačnom SHA. Ne merge-ovati.
+- Pushati samo aktivnu granu; provjeriti sve tražene gateove na istom SHA prije PR-a.
+- PR arena → `v2-bootstrap` tek kad su oba DB summary `skipped=0`, E2E shards, a11y i preflight zeleni.
+- Ne merge-ovati; Coolify pregled uključuje migraciju i `RUN_MIGRATIONS=true`.
 
 ## Pitanja za vlasnika
-- P2/M05-F003 nije odobren; čekati vlasnikovu odluku prije implementacije ispod praga.
+- P2/M05-F003 ostaje na čekanju vlasnikove odluke.
+- Odobriti li proširenje audit-lint allowlist-e za quality registry? Hook se ne zaobilazi.

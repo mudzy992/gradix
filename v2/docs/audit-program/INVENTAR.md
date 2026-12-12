@@ -4,6 +4,21 @@
 
 Ovo je mapa prisutnih putanja i vlasništva, ne završetak audita. Ne tvrdi da su funkcije potpune, migracije primijenjene, testovi prolazni, deploy produkcijski ili pregled vlasnika obavljen. Mobilni izvorni kod nije inventarisan niti testiran.
 
+## M05 follow-up — P1/P3 stanje (2026-11-27)
+
+- D-045 opseg: samo P1/M05-F001/F002 i P3; P2/M05-F003, ostali M5 i M7 nisu odobreni.
+- Crvena osnova je [CI 48839351081], SHA `ba84fb711281d024073d568c93a3646f8a6b262a`; [CI 48839351091] MinIO je uspješan na istom SHA.
+- Baseline anotacije: revise i M9 API 200 umjesto 403; DB guardovi nisu odbili INSERT/UPDATE. P2 create/sync kapija ostaje crvena.
+- Izmijenjene su `v2/apps/web/src/server/machine-fault-revise.ts`, `v2/apps/web/src/server/service-order-service.ts` i njihove API rute.
+- Ugovor: `v2/packages/contracts/src/envelope.ts`; regenerisani `v2/packages/contracts/openapi.json`.
+- Nova aditivna migracija: `20261127140000_m05_f001_f002_guards/migration.sql`; ne mijenja postojeće redove.
+- Migracija nije izvršena/provjerena nad bazom; deploy zahtijeva Coolify `RUN_MIGRATIONS=true`.
+- P3: `v2/apps/web/e2e/mehanizacija-deep.spec.ts`, tag `@deep-mehanizacija`; revise, M9 OPEN reject te OWNER/ADMIN approve testovi.
+- E2E koristi seed naloge `vlasnik@demo.test` i `ured@demo.test`; seed nije mijenjan.
+- Lokalni ESLint, web/contracts typecheck, 22 contracts testa i OpenAPI generate/check su prošli.
+- Četiri ciljna DB integration fajla dala su 48 skipped jer DB URL nije postavljen; E2E nije pokrenut.
+- Zeleno DB/API/E2E poslije ispravki i svi CI gateovi još nisu dokazani; nema PR-a.
+
 Kasniji M06 CI dokaz: run `47679334406` / SHA `2e1ea397770850b8e619709b63c9a6d2ca95f2ab`; GitHub metadata `success`. Log API je završio EOF, pa detaljni sažeci nisu nezavisno provjereni.
 
 ## 1. Moduli: UI, API, servisi, domena, baza, worker i testni ankeri

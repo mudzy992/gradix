@@ -56,7 +56,12 @@ export async function POST(request: NextRequest): Promise<Response> {
       },
       body,
     );
-    if (outcome.outcome === "FORBIDDEN") return fail("FORBIDDEN", outcome.message ?? "Nemate pravo.");
+    if (outcome.outcome === "FORBIDDEN") {
+      if (outcome.code === "FAULT_NOT_APPROVED") {
+        return fail("FAULT_NOT_APPROVED", outcome.message ?? "Servisni nalog traži odobren kvar.");
+      }
+      return fail("FORBIDDEN", outcome.message ?? "Nemate pravo.");
+    }
     if (outcome.outcome === "NOT_FOUND") return fail("NOT_FOUND", outcome.message);
     if (outcome.outcome === "VALIDATION_FAILED") return fail("VALIDATION_FAILED", outcome.message);
     return ok(outcome);
