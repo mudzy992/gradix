@@ -30,7 +30,10 @@ Mapa upisnih puteva; crveni baseline je u §1.2, a ciljna P1 zaštita je označe
 
 ## 1.2 Nalazi: crveni test, baseline, minimalna ispravka
 
-Crveno na neizmijenjenom kodu: [CI 48839351081](https://github.com/mudzy992/gradix/actions/runs/48839351081), SHA `ba84fb711281d024073d568c93a3646f8a6b262a`, završio je `failure`. GitHub anotacije daju stvarne assertione; dohvat punog loga/artefakta završio je `EOF`. [MinIO 48839351091](https://github.com/mudzy992/gradix/actions/runs/48839351091) za isti SHA: `success`. Lokalni pokušaj preskočio je 48 DB integracijskih testova zbog nedostatka DB URL-ova; E2E runtime nije pokrenut.
+Crveno na neizmijenjenom kodu: [CI 48839351081](https://github.com/mudzy992/gradix/actions/runs/48839351081), SHA `ba84fb711281d024073d568c93a3646f8a6b262a`.
+[CI 48954964207] za `dc9e38e2b468660953f358e4c1b9e208b6408421` pao je na DB integration testovima; [CI 48954964223] MinIO je `success`.
+Anotacije R1 navode P2 threshold expectation i zastarjele fault/service-order fixture-e; test-log/artefakt dohvat završio je `EOF`.
+Zbog toga P1 pojedinačni ishodi i DB summary counts nisu nezavisno potvrđeni. E2E/a11y/post-test preflight su preskočeni; lokalno je 62 DB testa `skipped` zbog nedostupnih DB URL-ova.
 
 `git log --oneline -- <fajl>` vraća `ba84fb7 test(m05): add approval and service-order regression tests` za svaki fajl ispod; commit je prethodio ovoj frazi.
 - `machine-fault.integration.test.ts`: revise i fault DB INSERT/UPDATE guard testovi padaju (`expected 200 to be 403`; `expected undefined to be truthy`).

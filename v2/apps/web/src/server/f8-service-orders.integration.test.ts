@@ -716,11 +716,12 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     );
     expect(done.status).toBe(200);
 
+    // U M9 se fault link koristi samo za odobren kvar; ovaj test cilja warranty obračun.
     const faultId = `flt_f8w_${RUN}`;
     await withCompany(admin, companyId(CO_A), async (client) => {
       await client.query(
         `INSERT INTO machine_faults (id, company_id, machine_id, reported_at, title, priority, status, created_by, updated_by)
-         VALUES ($1,$2,$3, now(), 'Kvar u garanciji', 'LOW', 'OPEN', $4, $4)`,
+         VALUES ($1,$2,$3, now(), 'Kvar u garanciji', 'LOW', 'APPROVED', $4, $4)`,
         [faultId, CO_A, MACHINE, USER_OWNER],
       );
     });

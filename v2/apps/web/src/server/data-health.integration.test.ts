@@ -86,8 +86,8 @@ describeDb("data health pod stvarnim RLS-om", () => {
       VALUES ('dh-as','dh-a','dh-pa','dh-wa','2020-01-01','dh-u')`);
     await admin.query(`INSERT INTO public.project_tasks(id,company_id,project_id,title,due_on,created_by,updated_by)
       VALUES ('dh-ta','dh-a','dh-pa','A',CURRENT_DATE-1,'dh-u','dh-u'),('dh-ta2','dh-a','dh-pa2','A2',CURRENT_DATE-1,'dh-u','dh-u'),('dh-tb','dh-b','dh-pb','B',CURRENT_DATE-1,'dh-u','dh-u')`);
-    await admin.query(`INSERT INTO public.service_orders(id,company_id,machine_id,opened_at,status,description,created_by,assigned_mechanic_worker_id)
-      VALUES ('dh-so','dh-a','dh-ma',now(),'WAITING_PARTS','Primjer','dh-u','dh-wa')`);
+    await admin.query(`INSERT INTO public.service_orders(id,company_id,machine_id,origin,opened_at,status,description,created_by,assigned_mechanic_worker_id)
+      VALUES ('dh-so','dh-a','dh-ma','MANUAL',now(),'WAITING_PARTS','Primjer','dh-u','dh-wa')`);
     await admin.query(`INSERT INTO public.maintenance_plans(id,company_id,machine_id,name,basis,interval_value,next_due_at,created_by,updated_by)
       VALUES ('dh-plan','dh-a','dh-ma','Servis','DAYS',30,CURRENT_DATE-1,'dh-u','dh-u'),('dh-plan-b','dh-b','dh-mb','Servis B','DAYS',30,CURRENT_DATE-1,'dh-u','dh-u')`);
     await admin.query("INSERT INTO public.pay_periods(id,company_id,year,month) VALUES ('dh-pay','dh-a',2026,1),('dh-pay2','dh-b',2026,1)");
