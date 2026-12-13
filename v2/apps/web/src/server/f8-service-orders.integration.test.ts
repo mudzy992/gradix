@@ -430,7 +430,7 @@ describeDb("F8 servis i održavanje — integraciono", () => {
       plannedCostAmount: "-17.50",
     }));
     const body = await response.json() as { error?: { code?: string } };
-    expect(body.error?.code).toBe("VALIDATION_FAILED");
+    expect(body.error?.code).toBe("PLANNED_COST_INVALID");
     const after = await admin.query<{ order_count: number; approval_count: number }>(
       `SELECT
          (SELECT count(*)::int FROM public.service_orders WHERE company_id=$1 AND description=$2) AS order_count,

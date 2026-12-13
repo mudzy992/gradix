@@ -5,7 +5,20 @@ import { getVerifiedPool } from "@/server/db";
 import { guard } from "@/server/guard";
 import type { Role } from "@/server/permissions";
 import { createServiceOrder, listServiceOrders, type CreateServiceOrderInput } from "@/server/service-order-service";
-import { isServiceOrderStatus } from "@gradix/domain";
+import { isServiceOrderStatus, toHundredths } from "@gradix/domain";
+
+function isNegativePlannedCost(value: unknown): boolean {
+  if (typeof value === "number") return Number.isFinite(value) && value < 0;
+  if (typeof value !== "string") return false;
+  const normalized = value.trim();
+  if (!normalized.startsWith("-")) return false;
+  try {
+    toHundredths(normalized.slice(1));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +77,9 @@ export async function POST(request: NextRequest): Promise<Response> {
     }
     if (outcome.outcome === "NOT_FOUND") return fail("NOT_FOUND", outcome.message);
     if (outcome.outcome === "VALIDATION_FAILED") {
-      if (outcome.code === "PLANNED_COST_INVALID") return fail("PLANNED_COST_INVALID", outcome.message);
+      if (outcome.code === "PLANNED_COST_INVALID" && isNegativePlannedCost(body.plannedCostAmount)) {
+        return fail("PLANNED_COST_INVALID", outcome.message);
+      }
       return fail("VALIDATION_FAILED", outcome.message);
     }
     return ok(outcome);
