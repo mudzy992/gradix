@@ -63,7 +63,10 @@ export async function POST(request: NextRequest): Promise<Response> {
       return fail("FORBIDDEN", outcome.message ?? "Nemate pravo.");
     }
     if (outcome.outcome === "NOT_FOUND") return fail("NOT_FOUND", outcome.message);
-    if (outcome.outcome === "VALIDATION_FAILED") return fail("VALIDATION_FAILED", outcome.message);
+    if (outcome.outcome === "VALIDATION_FAILED") {
+      if (outcome.code === "PLANNED_COST_INVALID") return fail("PLANNED_COST_INVALID", outcome.message);
+      return fail("VALIDATION_FAILED", outcome.message);
+    }
     return ok(outcome);
   } catch (error) {
     return internal(error, "service-orders.create");

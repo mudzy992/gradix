@@ -11,6 +11,7 @@
 
 export const ERROR_CODES = [
   "VALIDATION_FAILED",
+  "PLANNED_COST_INVALID",
   "UNAUTHENTICATED",
   "FORBIDDEN",
   "NEEDS_APPROVAL",
@@ -116,6 +117,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 /** HTTP status po kodu — klijent ne izmišlja svoj. */
 export const ERROR_STATUS: Record<ErrorCode, number> = {
   VALIDATION_FAILED: 400,
+  PLANNED_COST_INVALID: 400,
   UNAUTHENTICATED: 401,
   FORBIDDEN: 403,
   NEEDS_APPROVAL: 403,

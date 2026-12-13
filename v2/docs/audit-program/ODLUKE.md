@@ -46,4 +46,4 @@ D-043 | 2026-11-27 | M06 | PROJECT_MANAGER sa sesijskim opsegom PROJECTS mijenja
 D-044 | 2026-11-27 | M06 | KREĆEMO U KODIRANJE: 6 — vlasnik; obim P1, P2, P3, P5; P4, PM COMPANY opseg i WORKDAY iznosi nisu odobreni. (provjeriti)
 D-045 | 2026-12-12 | M05 | KREĆEMO U KODIRANJE: 5 — vlasnik; obim P1, P3; P2 nije odobren.
 D-046 | 2026-11-27 | M05 | KREĆEMO U KODIRANJE: 5 — vlasnik; P2 odobren pod opcijom A; "Potvrđujem: P2 je odobren pod opcijom A. Kvar ispod praga je odmah APPROVED, revise nikad ne odobrava, jednak prag ostaje >=."
-D-047 | 2026-11-27 | M09 | KREĆEMO U KODIRANJE: 9 — obim: P1 (M09-F001, M09-F002, M09-F003) i P5; A0/A1 odluke ispod; P2, P3, P4, P6 NISU odobreni. Bez M6/M11/M12 koda, bez M7.
+D-047 | 2026-12-13 | M09 | KREĆEMO U KODIRANJE: 9 — obim: P1 (M09-F001, M09-F002, M09-F003) i P5; A0/A1 odluke ispod; P2, P3, P4, P6 NISU odobreni. Bez M6/M11/M12 koda, bez M7.

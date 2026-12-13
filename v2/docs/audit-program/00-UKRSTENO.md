@@ -26,7 +26,7 @@ Za druge module, deploy, pilot i staging pregled vlasnika nema novog dokaza. Pos
 
 ## Jedinstveni registar nalaza S0/S1
 
-Sve težine su privremene, prepisane iz vlasničkih `01-AUDIT.md`; tabela sadrži S0/S1, a S2 su izostavljeni. Dvije privremene M05 S3 napomene navedene su odvojeno ispod tabele. Ujednačeno: prava uloga šira od specifikacije ostaju S1 (M09-F004, M10-F005); zaobilaženje odobrenja alternativnom rutom je S0 (M05-F001, M05-F002, M08-F002, M08-F003, M09-F003), kao i pogrešno knjiženje stvarnog iznosa (M09-F001, M09-F002).
+Sve težine su privremene, prepisane iz vlasničkih `01-AUDIT.md`; tabela sadrži S0/S1, a S2 su izostavljeni. Privremene M05 i M09 S3 napomene navedene su odvojeno ispod tabele. Ujednačeno: prava uloga šira od specifikacije ostaju S1 (M09-F004, M10-F005); zaobilaženje odobrenja alternativnom rutom je S0 (M05-F001, M05-F002, M08-F002, M08-F003, M09-F003), kao i pogrešno knjiženje stvarnog iznosa (M09-F001, M09-F002).
 
 Predloženi redoslijed: `P1` zatvoriti opseg/uloge/odobrenje/ledger kapije; `P2` popraviti zajednički identitet, blokade i izvorni lifecycle; `P3` domenske obračune i upisne putanje; `P4` KPI/PDF/UI projekcije tek nakon izvora.
 
@@ -94,6 +94,11 @@ Predloženi redoslijed: `P1` zatvoriti opseg/uloge/odobrenje/ledger kapije; `P2`
 
 - S3, privremeno: DB guard dopušta direktni `APPROVED` kad je procjena `NULL` (`v2/packages/db/migrations/20261127140000_m05_f001_f002_guards/migration.sql:29`). Bez popravke u ovom radu.
 - S3, privremeno: velika popravka može se razdijeliti u više kvarova ispod praga; prag se provjerava po kvaru (`v2/apps/web/src/server/machine-fault-approval.ts:13-18`). Bez popravke u ovom radu.
+
+## Privremene M09 napomene S3 (izvan tabele)
+
+- S3, privremeno: migracija odvaja procjenu od stvarnog vanjskog troška za nove fault naloge; postojeći `service_orders` redovi nemaju backfill, pa raniji `external_cost_cents` ostaje nepromijenjen. Bez data-fix migracije u D-047.
+- S3, privremeno (P4): datum knjiženja troška koristi UTC datum iz `closed_at::text` (`v2/apps/web/src/server/service-order-transaction.ts:214`), ne datum firmne zone. Bez popravke u D-047.
 
 ## Top 10 međumodulskih rizika
 
