@@ -267,6 +267,13 @@ describeDb("F8 servis i održavanje — integraciono", () => {
         [faultId, CO_A, MACHINE, USER_OWNER],
       );
       await client.query(
+        `INSERT INTO approval_requests
+           (id, company_id, subject_type, subject_id, amount_cents, currency_code, status,
+            requested_by, decided_by, decided_at)
+         VALUES ($1, $2, 'machine_fault', $3, 70000, 'BAM', 'APPROVED', $4, $4, clock_timestamp())`,
+        [`apr_f8_${RUN}`, CO_A, faultId, USER_OWNER],
+      );
+      await client.query(
         `UPDATE machine_faults SET status = 'APPROVED', updated_by = $3, updated_at = clock_timestamp()
           WHERE company_id = $1 AND id = $2`,
         [CO_A, faultId, USER_OWNER],

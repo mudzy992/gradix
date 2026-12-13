@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · Izvori: [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [specifikacija 09](../../specs/09-servis-odrzavanje.md) §§1–5.
 
-**Status:** D-047 odobrava samo P1 (M09-F001–F003) i P5. Test-first P1 regresije su crvene na baseline-u `49043283969`; prvi post-fix CI `49045154839` potvrdio je zelene API+DB testove, ali P5 E2E otkrio je da approved-fault estimate ulazi u actual cost. M09 migration/test korekcija je sada lokalna i čeka CI. P2/P3/P4/P6 nisu odobreni; matrica ostaje otvorena do zelenog CI-ja.
+**Status:** D-047 odobrava samo P1 (M09-F001–F003) i P5. P1 baseline regresije bile su crvene u `49043283969`; CI `49045154839` potvrdio je API+DB popravke, ali P5 E2E otkrio je estimate u actual costu. Migration `5918a84` je odvojila planned od actual; CI `49046560186` pao je jer F8 fixture nije seedao M05 approval za 70000 i E2E je preskočen. Fixture korekcija sada čeka novu verifikaciju. P2/P3/P4/P6 nisu odobreni; matrica ostaje otvorena.
 
 ## Etapa A — odluke, mapa i testni nacrt
 
@@ -39,8 +39,10 @@
 - Lokalno poslije izmjena: typecheck, ciljani ESLint, audit lint i diff check su prošli. `playwright test ... --list` je našao 18 tagovanih testova (desktop+mobile), ali testovi nisu izvršeni.
 - Lokalni ciljani DB runner je pokrenut sa `REQUIRE_DB_TESTS=1`: 0 passed, 0 failed, 24 skipped (0 executed), izlaz 1 jer lokalna PostgreSQL konfiguracija nedostaje. Ovo nije prolaz.
 - [CI 49043283969](https://github.com/mudzy992/gradix/actions/runs/49043283969), SHA `8d0ec2a`, jeste crveni API+DB baseline prije produkcijskih izmjena; anotacije potvrđuju sve tri F001–F003 grupe.
-- [CI 49045154839](https://github.com/mudzy992/gradix/actions/runs/49045154839), SHA `ffad3bb`: cijeli DB test-korak je prošao; dva P5 E2E projekta su pala jer ledger iznos bio 712.00 umjesto 12.00. Fault trigger je kopirao estimate u `external_cost_cents`; lokalna M09 migration/test korekcija odvaja estimate od actual cost. Nju CI još nije pokrenuo.
-- [Report run 49045154877](https://github.com/mudzy992/gradix/actions/runs/49045154877) je prošao. Prethodni [49043244047](https://github.com/mudzy992/gradix/actions/runs/49043244047) prvi put pao je na MinIO registry `retry-after`; rerun je bio green.
+- [CI 49045154839](https://github.com/mudzy992/gradix/actions/runs/49045154839), SHA `ffad3bb`: DB korak je prošao; P5 E2E pao je jer ledger iznos bio 712.00 umjesto 12.00. Fault trigger je kopirao estimate u actual external cost.
+- Migration `5918a84` razdvaja planned estimate od actual cost. [CI 49046560186](https://github.com/mudzy992/gradix/actions/runs/49046560186) pao je na F8 testu: fixture nije imao matching approved M05 request za iznos 70000; E2E je preskočen.
+- F8 fixture je dopunjen matching APPROVED approval requestom; lokalna korekcija još mora proći CI.
+- [Report 49046560177](https://github.com/mudzy992/gradix/actions/runs/49046560177) prošao. Raniji [49043244047](https://github.com/mudzy992/gradix/actions/runs/49043244047) pao je na MinIO registry rate-limit; rerun je prošao.
 
 ## Etapa B — popravke (redoslijed)
 
