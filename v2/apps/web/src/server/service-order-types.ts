@@ -100,6 +100,13 @@ export type ServiceOrderDetail = {
   order: ServiceOrderRow;
   events: ServiceOrderEventRow[];
   parts: ServiceOrderPartRow[];
-  costEntry: { id: string; amount_amount: string | null; status: string; project_id: string | null } | null;
+  costEntry: {
+    id: string;
+    amount_amount: string | null;
+    status: string;
+    project_id: string | null;
+    machine_id: string | null;
+    entry_count: number;
+  } | null;
   nextStatuses: string[];
 };

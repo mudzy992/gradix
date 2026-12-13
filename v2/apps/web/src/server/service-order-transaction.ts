@@ -12,9 +12,9 @@
  *   4. stvarni zastoj `finished − started`, sa ručnom korekcijom samo uz razlog.
  */
 import type { PoolClient } from "pg";
-import { ServiceError, assertServiceTransition, downtimeMinutes, serviceCost } from "@gradix/domain";
+import { ServiceError, assertServiceTransition, downtimeMinutes, isCurrency, serviceCost } from "@gradix/domain";
 import { writeAudit } from "./audit";
-import { bookServiceOrderCost } from "./cost-entry-service";
+import { postCost } from "./cost-entry-service";
 import { recordManualDowntime } from "./service-order-downtime";
 import { orderStatus, parseExternalCost } from "./service-order-shared";
 import type { ServiceOutcome } from "./service-order-types";
@@ -89,10 +89,12 @@ export async function finishOrderInTransaction(
       labor_hours: string;
       currency_code: string | null;
       partner_id: string | null;
+      project_id: string | null;
+      warranty_claim: boolean;
     }>(
       `SELECT machine_id, assigned_mechanic_worker_id, opened_at::text, started_at::text,
               parts_cost_cents::text, external_cost_cents::text, labor_hours::text, currency_code,
-              partner_id
+              partner_id, project_id, warranty_claim
          FROM public.service_orders WHERE company_id = $1 AND id = $2`,
       [params.companyId, params.orderId],
     );
@@ -123,8 +125,8 @@ export async function finishOrderInTransaction(
       externalCostCents: externalCents ?? BigInt(row.external_cost_cents),
     });
 
-    const currency = row.currency_code ?? "BAM";
-    await client.query(
+    const currency = isCurrency(row.currency_code) ? row.currency_code : "BAM";
+    const completed = await client.query<{ closed_at: string }>(
       `UPDATE public.service_orders
           SET status = 'DONE',
               finished_at = clock_timestamp(),
@@ -140,7 +142,8 @@ export async function finishOrderInTransaction(
               updated_by = $11,
               updated_at = clock_timestamp(),
               version = version + 1
-        WHERE company_id = $1 AND id = $2`,
+        WHERE company_id = $1 AND id = $2
+        RETURNING closed_at::text`,
       [
         params.companyId,
         params.orderId,
@@ -155,6 +158,8 @@ export async function finishOrderInTransaction(
         params.actorId,
       ],
     );
+    const closedAt = completed.rows[0]?.closed_at;
+    if (!closedAt) throw new Error("SERVICE_ORDER_FINISH_ROW_MISSING");
 
     /* Stvarni zastoj: `finished − started`. Ručna korekcija je izuzetak sa razlogom i auditom. */
     if (row.started_at) {
@@ -197,9 +202,27 @@ export async function finishOrderInTransaction(
       retentionClass: "FINANCIAL",
     });
 
-    const booked = await bookServiceOrderCost(client, {
-      companyId: params.companyId,actorId: params.actorId,serviceOrderId: params.orderId,
+    /* M09 predaje M6 tačno izvedeni iznos (uključujući nulu), ne `amount_cents` predračuna.
+       Projekat i mašina su alternativni nosioci: projektni nalog šalje samo projectId; nalog van
+       projekta šalje samo machineId. `postCost` je zajednički, idempotentan M6 ledger API. */
+    const entry = await postCost(client, {
+      companyId: params.companyId,
+      projectId: row.project_id,
+      sourceType: "SERVICE_ORDER",
+      sourceId: params.orderId,
+      machineId: row.project_id === null ? row.machine_id : null,
+      occurredOn: closedAt.slice(0, 10),
+      amountCents: row.warranty_claim ? 0n : cost.totalCostCents,
+      currency,
+      unit: null,
+      note: row.warranty_claim ? "Garancija — popravka bez novog troška." : null,
+      actorId: params.actorId,
     });
+    const booked = !entry.created
+      ? { posted: 0, pending: 0, skipped: 1 }
+      : entry.status === "PENDING"
+        ? { posted: 0, pending: 1, skipped: 0 }
+        : { posted: 1, pending: 0, skipped: 0 };
     return { outcome: "OK" as const, id: params.orderId, cost: booked };
 }
 

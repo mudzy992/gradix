@@ -1,28 +1,32 @@
 # STATE — M09 P1/P5
 
 ## Završeno
-- D-047 odobrava samo P1 (M09-F001–F003) i P5; P2/P3/P4/P6 nisu odobreni.
-- A0: dozvole za service/stock/equipment rute se NE mijenjaju u ovoj fazi.
-- A1: nema nove cancel rute ni UI-ja u ovoj fazi.
-- Etapa A mapa ruta, servisa, rola i testnih ankera je u `09-servis-odrzavanje/03-PLAN.md`.
-- Grana `arena/7b5ea9bf-gradix`; početni HEAD `a8d6dd4881f5967f02646ea2b059cff722144aee`.
-- Bazni [CI 49041431751] pao je na DB testovima; log je EOF, uzrok nije poznat i nije M09 dokaz.
-- Odvojeni report-flow [CI 49041431757] je prošao; ne dokazuje M09.
-- Lokalno nema DB env, `psql`, `pg_isready` ni Docker; Corepack pnpm je 9.15.0.
+- D-047: samo P1 (M09-F001–F003) i P5; P2/P3/P4/P6 nisu odobreni. Bez M6/M11/M12/M7 koda.
+- A0: ne mijenjati service/stock/equipment dozvole ni route guardove. A1: bez nove cancel rute/UI-ja; reject ostaje.
+- Branch `arena/7b5ea9bf-gradix`; test-only baseline commit `8d0ec2a654e73deb1d4f767dfbd52dc8d7137db3`.
+- [CI 49043283969](https://github.com/mudzy992/gradix/actions/runs/49043283969) dokazao crveni PostgreSQL baseline prije popravki:
+  - total 0 uz procjenu 700 KM knjižio je 70000, očekivano 0/POSTED;
+  - neparsabilan i negativan POST vratili su 200 i napravili nalog, očekivano 400 i nula naloga;
+  - PATCH je ostavio OPEN approval na 70000, očekivano 80000.
+- Check anotacije su dokaz ishoda; GitHub log download je vraćao EOF. Push run `49043244068` je otkazan u setup-node.
+- [MinIO/report 49043244047](https://github.com/mudzy992/gradix/actions/runs/49043244047) prvi put pao je na registry `retry-after`.
+  Rerun je prošao MinIO setup i report-flow.
+- Lokalne provjere patcha: typecheck, ciljani ESLint, audit lint, matrix parity, app coverage i `git diff --check` su prošli.
 
 ## U radu
-- Produkcijski kod nije mijenjan; četiri P1 regresije su dodane u `f8-service-orders.integration.test.ts`.
-- Lokalni izlaz: `[web-db-test-summary] PostgreSQL web integration tests: 0 passed, 0 failed, 24 skipped (0 executed; 24 total in 1 integration suites).`
-- `REQUIRE_DB_TESTS=1` završio izlazom 1; P1 red ponašanje nije provjereno.
-- P1 red ponašanje nije provjereno: lokalno nema baze, a CI testovi još nisu pokrenuti na izmjenama.
+- P1 kod je lokalno izmijenjen; M09 `service-order-transaction.ts` koristi postojeći M6 `postCost` API sa stvarnim totalom i nulom.
+- M09 upis bira samo project ID ili machine ID; `cost-entry-service.ts` nije izmijenjen.
+- E2E provjerava APPROVED fault→jedan nalog, jedan mašinski ledger zapis, jedan PART i jedan OUT poslije retryja.
+- Servisni detalj izlaže `machine_id` i broj aktivnih ledger redova radi E2E asercija; projektni DB test traži `machine_id = NULL`.
+- `mehanicar@demo.test` je u demo seedu; test je pod `@deep-mehanizacija`, workflow nije mijenjan.
+- Playwright `--list` našao je 18 desktop/mobile testova, ali nijedan E2E nije izvršen lokalno.
+- DB runner: 0 passed, 0 failed, 24 skipped (0 executed), izlaz 1; lokalni PostgreSQL nije dostupan.
+- Izmjene su necommitovane i nisu pokrenute u CI-ju. Matrica ostaje otvorena do zelenog CI-ja.
 
 ## Sljedeće
-- Pokrenuti CI na ovoj arena grani i zabilježiti svako novo ime/izlaz; ne popravljati prije crvenog DB dokaza.
-- P1: tačna nula u M6 ledgeru; odbijanje neparsabilnog/negativnog predračuna bez upisa;
-  PATCH obnavlja approval i ne dopušta start na osnovu stare odluke.
-- P5: tačno jedan APPROVED fault→nalog, jedan M6 zapis (projekat ili mašina), idempotentan servisni OUT.
-- Dodati Playwright test u `@deep-mehanizacija`; bez workflow izmjene; E2E seed samo u `apps/web/scripts`, idempotentno.
-- Nakon zelenog CI-ja osvježiti matricu, ukršteni registar i INVENTAR; tek tada otvoriti PR ka `v2-bootstrap`.
+1. Pregledati diff i pushati samo na `arena/7b5ea9bf-gradix`.
+2. U CI-ju izvršiti ciljane PostgreSQL testove i `@deep-mehanizacija`; sačekati zeleni CI i report-flow.
+3. Tek poslije zelenog CI-ja ažurirati matricu/ukršteni registar i razmotriti PR ka `v2-bootstrap`.
 
 ## Pitanja za vlasnika
-- Nema otvorenih odluka za odobreni P1/P5 obim; A0/A1 su fiksirani iznad.
+- Nema otvorenih odluka za P1/P5; A0/A1 su fiksirani iznad.

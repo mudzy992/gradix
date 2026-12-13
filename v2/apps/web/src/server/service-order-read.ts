@@ -35,8 +35,13 @@ export const ORDER_SELECT = `so.id, so.machine_id, m.code AS machine_code, m.nam
   LEFT JOIN public.projects p ON p.company_id = so.company_id AND p.id = so.project_id
   LEFT JOIN public.partners pt ON pt.company_id = so.company_id AND pt.id = so.partner_id
   LEFT JOIN public.workers w ON w.company_id = so.company_id AND w.id = so.assigned_mechanic_worker_id
-  LEFT JOIN public.approval_requests ar
-    ON ar.company_id = so.company_id AND ar.subject_type = 'service_order' AND ar.subject_id = so.id`;
+  LEFT JOIN LATERAL (
+    SELECT ar.id, ar.status
+      FROM public.approval_requests ar
+     WHERE ar.company_id = so.company_id AND ar.subject_type = 'service_order' AND ar.subject_id = so.id
+     ORDER BY ar.created_at DESC, ar.updated_at DESC, ar.id DESC
+     LIMIT 1
+  ) ar ON TRUE`;
 
 export async function loadServiceOrder(
   client: PoolClient,
@@ -107,11 +112,15 @@ export async function serviceOrderDetail(
     amount_cents: string | null;
     status: string;
     project_id: string | null;
+    machine_id: string | null;
+    entry_count: number;
   }>(
-    `SELECT id, amount_cents::text, status, project_id
+    `SELECT id, amount_cents::text, status, project_id, machine_id,
+            (count(*) OVER ())::int AS entry_count
        FROM public.cost_entries
       WHERE company_id = $1 AND source_type = 'SERVICE_ORDER' AND source_id = $2
         AND status <> 'REVERSED'
+      ORDER BY booked_at DESC, id DESC
       LIMIT 1`,
     [companyId, orderId],
   );
@@ -138,6 +147,8 @@ export async function serviceOrderDetail(
           amount_amount: costRow.amount_cents === null ? null : formatHundredths(BigInt(costRow.amount_cents)),
           status: costRow.status,
           project_id: costRow.project_id,
+          machine_id: costRow.machine_id,
+          entry_count: costRow.entry_count,
         }
       : null,
     nextStatuses: [...nextServiceStatuses(order.status)],

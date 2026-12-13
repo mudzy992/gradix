@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · Izvori: [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [specifikacija 09](../../specs/09-servis-odrzavanje.md) §§1–5.
 
-**Status:** D-047 odobrava samo P1 (M09-F001–F003) i P5. Etapa A je mapirana; kod nije mijenjan. Prvi kodni korak su crvene regresije, prije bilo kakve popravke. P2/P3/P4/P6 nisu odobreni.
+**Status:** D-047 odobrava samo P1 (M09-F001–F003) i P5. Etapa A je mapirana; test-first P1 regresije su crvene na PostgreSQL CI baseline-u `49043283969` prije produkcijskih izmjena. Minimalni P1 popravci i P5 E2E su sada lokalno implementirani; ciljani PostgreSQL i E2E prolazi na ovom patchu još nisu potvrđeni. P2/P3/P4/P6 nisu odobreni; matrica se ne zatvara prije zelenog CI-ja.
 
 ## Etapa A — odluke, mapa i testni nacrt
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | A0 — dozvole | Dozvole za service/stock/equipment rute se NE mijenjaju u ovoj fazi. | Bez izmjena `permissions.ts` i ruta. |
 | A1 — otkazivanje | Nema nove cancel rute ni UI-ja u ovoj fazi. | Postojeći reject nije proširivan. |
-| A2 — testna osnova | Mapa nalaza, rola, ruta, testnih ankera i izvršnog puta je završena; bez testnog izvršenja. | Prvo dodati i pokrenuti crvene regresije za F001–F003. |
+| A2 — testna osnova | Mapa nalaza, rola, ruta, testnih ankera i izvršnog puta je završena. Četiri P1 regresije su pokrenute na PostgreSQL CI baseline-u i potvrdile crvene F001–F003 prije izmjena. | P1 popravke su lokalno urađene; ciljani test poslije popravke još mora proći na stvarnoj PostgreSQL bazi. |
 
 ### Mapa nalaz → ruta/servis/rola
 
@@ -20,34 +20,37 @@
 - P5 fault handoff: OWNER/ADMIN tok M05 odobrava kvar; trigger otvara nalog. MECHANIC završava servis, jedan `SERVICE_ORDER` zapis ide na projekat ILI mašinu, a servisni dio pravi OUT kretnju.
 - A0 ostavlja postojeće role i route guardove netaknute; kodne popravke ostaju u M09/web, bez M6/M11/M12/M7 koda.
 
-### Postojeći ankeri (postoje, ali nisu izvršeni)
+### Testni ankeri i izvršni status
 
-- `f8-service-orders.integration.test.ts`: postojeći prag/approval, APPROVED fault→jedan nalog, project-only i machine-only ledger, dio/zaliha; četiri nova P1 testa su dodana, još bez DB izvršenja.
-- Novi testovi: `stvarni trošak 0 uz pozitivan predračun knjiži 0 u M6`; `neparsabilan POST predračun se odbija bez naloga i zahtjeva`; `negativan POST predračun se odbija bez naloga i zahtjeva`; `PATCH uz OPEN approval obnavlja iznos i stara odluka ne otključava novu procjenu`.
+- `f8-service-orders.integration.test.ts`: postojeći prag/approval, APPROVED fault→jedan nalog, projektni i mašinski ledger, dio/zaliha; četiri P1 testa su crveno potvrđena u CI baseline-u prije popravki. Ciljani post-fix DB prolaz još nije izvršen.
+- P1 testovi: `stvarni trošak 0 uz pozitivan predračun knjiži 0 u M6`; `neparsabilan POST predračun se odbija bez naloga i zahtjeva`; `negativan POST predračun se odbija bez naloga i zahtjeva`; `PATCH uz OPEN approval obnavlja iznos i stara odluka ne otključava novu procjenu`.
+- Baseline check anotacije na `49043283969` bilježe: ledger je upisao 70000 umjesto 0; oba invalid POST-a su vratila 200 i napravila nalog; OPEN approval je ostao 70000 umjesto 80000. Nakon patcha testovi se moraju ponovo izvršiti.
 - Postojeći nazivi: `APPROVED kvar otvara tačno jedan nalog; drugi APPROVED ne pravi duplikat`; `predračun iznad praga traži odobrenje i blokira početak; bez role je 403`.
-- M6 ankери: `trošak sa projektom ide na projekat; bez projekta SAMO na mašinu — nikad oboje`; `nalog bez projekta knjiži trošak sa project_id NULL (samo mašina)`.
-- P5 OUT anker: `f8-service-sync.integration.test.ts` ima `PART sa istim actionId skida zalihu jednom; stanje je SUM kretnji`; orders test ne ponavlja isti web zahtjev.
-- `service-maintenance.test.ts` i `service-order-sync.test.ts` su domenski testovi, ne DB dokaz.
+- Ledger ankeri: `trošak sa projektom ide na projekat; bez projekta SAMO na mašinu — nikad oboje` sada zahtijeva `machine_id = NULL` uz project ID; `nalog bez projekta knjiži trošak sa project_id NULL (samo mašina)` provjerava machine ID.
+- P5 OUT anker: `f8-service-sync.integration.test.ts` ima `PART sa istim actionId skida zalihu jednom; stanje je SUM kretnji`. Novi `@deep-mehanizacija` Playwright tok ponavlja isti `actionId`, provjerava jedan part/OUT izvor i jedan ledger red s `project_id = NULL`, `machine_id = machine.id`.
+- `service-maintenance.test.ts` i `service-order-sync.test.ts` su domenski testovi, ne DB dokaz. Tagged Playwright test je nađen sa `--list`, ali nije izvršen.
 
 ### Izvršni put i E2E
 
 - Ciljani DB test: iz `v2`, `REQUIRE_DB_TESTS=1 pnpm --filter @gradix/web test -- src/server/f8-service-orders.integration.test.ts`.
 - Web runner je `apps/web/scripts/run-tests.mjs`; `REQUIRE_DB_TESTS=1` odbija nula izvršenih ili preskočene DB testove i ispisuje `[web-db-test-summary]`.
 - CI DB test korak koristi `REQUIRE_DB_TESTS=1 pnpm exec turbo run test --filter='!@gradix/mobile'`; nije mijenjan workflow.
-- Playwright shard postoji u `apps/web/e2e/mehanizacija-deep.spec.ts` (`@deep-mehanizacija`); M09 E2E se doda pod isti tag. Seed izmjene samo `apps/web/scripts`, idempotentno.
-- DB env, `psql`, `pg_isready` i Docker nisu dostupni; cilj je pokrenut uz `REQUIRE_DB_TESTS=1`, ali 24 testa su preskočena, 0 izvršeno i izlaz je 1. P1 red ponašanje nije provjereno.
-- Bazni [CI 49041431751] pao je u DB test-koraku, ali log je EOF i ne potvrđuje M09; [CI 49041431757] je samo report-flow.
+- Playwright test za M09 P5 je dodat u `apps/web/e2e/mehanizacija-deep.spec.ts` pod `@deep-mehanizacija`; postojeći demo seed daje `mehanicar@demo.test`. Workflow nije mijenjan.
+- Lokalno poslije izmjena: typecheck, ciljani ESLint, audit lint i diff check su prošli. `playwright test ... --list` je našao 18 tagovanih testova (desktop+mobile), ali testovi nisu izvršeni.
+- Lokalni ciljani DB runner je pokrenut sa `REQUIRE_DB_TESTS=1`: 0 passed, 0 failed, 24 skipped (0 executed), izlaz 1 jer lokalna PostgreSQL konfiguracija nedostaje. Ovo nije prolaz.
+- [CI 49043283969](https://github.com/mudzy992/gradix/actions/runs/49043283969), SHA `8d0ec2a`, jeste stvarni crveni API+DB baseline prije produkcijskih izmjena; check anotacije potvrđuju sve tri F001–F003 grupe. Post-fix DB/E2E CI još nije pokrenut.
+- [Report run 49043244047](https://github.com/mudzy992/gradix/actions/runs/49043244047) pao je prvi put na MinIO image pull zbog registry `retry-after`/rate-limit poruke, ne zbog M09/report testa. Ponovljeni job je prošao MinIO setup i report-flow; konačan ishod je `success`.
 
 ## Etapa B — popravke (redoslijed)
 
 | Paket | Aktivnost | Dokaz/izlaz | Kapija/rizik |
 |---|---|---|---|
-| P1 — zatvori novčane S0 | Prvo pokrenuti API+DB regresije: total 0 uz pozitivnu procjenu knjiži 0; nevažeći/negativan POST ne upisuje red/zahtjev; PATCH obnavlja OPEN approval i blokira start stare odluke. Tek nakon crvenog DB baseline-a mijenjati servis/transakciju. | `f8-service-orders.integration.test.ts`: četiri testa, HTTP i DB. | M09-F001–F003; poznata nula naspram nepoznatog i rollback. |
+| P1 — zatvori novčane S0 | Red baseline je potvrđen u CI-ju prije izmjena. Lokalni patch validira planned cost prije inserta, osvježava OPEN approval i odbija stale amount; M09 završetak predaje stvarni total, uključujući nulu, M6 `postCost`-u. | `f8-service-orders.integration.test.ts`: četiri API+DB regresije; CI post-fix je još obavezan. | M09-F001–F003; poznata nula naspram nepoznatog i rollback. Bez izmjene M6 koda. |
 | P2 — usaglasi role i scope | Nakon A0 testirati svaku rolu na GET/list/detail, POST/PATCH/start/finish/parts, stock read/write i approval; provjeriti PROJECTS scope, drugu firmu i anoniman zahtjev. Uskladiti route, servis i UI s potvrđenim ugovorom. | Role matrix API+DB; HTTP odgovor bez troška/zalihe za zabranjenu rolu i bez cross-tenant metapodataka. | M09-F004; ACCOUNTANT vidi finansijske iznose, PM/SS trenutno dobijaju dodatni write. |
 | P3 — preventivni ciklus | Dodati HOURS/KM/DAYS testove za plan ekran i worker; odabrati mjerilo iste jedinice, pozvati pomak plana na završetku i povezati mjesečne actuals sa `SERVICE` komponentom. | M9 integration testovi: due status, jedna obavijest/nalog po ciklusu, završetak pomjera plan, actuals upsert/storno i historijski snapshot ostaje. | M09-F005–F007; koordinisati M5 mjerni izvor; ne preuzimati M11 skladišni scope. |
 | P4 — lokalni datum i Pregled | Ujednačiti datum pouzdanosti, satnice, `occurred_on` i M9 agregata sa `companies.timezone`; odobrenje pažnje broji stvarni OPEN request; linkovi kartice otvaraju traženi status. | Rubni testovi oko ponoći za dvije zone; test overdue plana, `PLANNED` bez approvala i statusnog linka. | M09-F008/F009; worker i zajednički Pregled se potvrđuju u M12, bez pretpostavke da je posao isporučen. |
-| P5 — među-modulska verifikacija | Provjeriti APPROVED fault → jedan nalog; M6 dobija tačno jedan projektni ili mašinski trošak; servisni OUT je idempotentan i M11 može proširiti skladišni model bez paralelnog stanja. | Ciljani M9 API+DB testovi uz M5/M6/M11 ugovorne assertione. | Ne duplirati M05-F002; M6 ledger i M11 nabavka ostaju vlasnicima tih modula. |
-| P6 — runtime kapija | Nakon odobrenja i popravki pokrenuti ciljane M9 integration/domain/UI testove, migration/RLS preflight, staged audit lint, typecheck i build; zatim planirati pilot sa OWNER/ADMIN/MECHANIC i potvrđenim rolama. | Sačuvati komande, stvarni izlaz, DB ref i pilot nalaze; tek tada mijenjati status matrice u COVERED ili zatvoriti nalaz. | Ne zaključivati iz postojanja testa; deploy/pilot tek nakon prolaza i vlasnikove saglasnosti. |
+| P5 — među-modulska verifikacija | E2E sada veže APPROVED fault→tačno jedan nalog, jedan M6 zapis sa samo jednim nosiocem (projekat ili mašina) i PART retry koji ostavlja jedan OUT. | Test je dodat i tagovan `@deep-mehanizacija`; API detail uključuje `machine_id` i aktivni ledger red count za direktnu aserciju. Tagged E2E i targeted DB test još moraju proći CI. | Ne duplirati M05-F002; M6 ledger i M11 nabavka ostaju vlasnicima tih modula. |
+| P6 — runtime kapija (nije odobren D-047) | Ostaje budući release paket; ne izvršavati P6-specifični migration/RLS preflight ili pilot u ovom radu. Uobičajene provjere potrebne da se dokažu P1/P5 ostaju dozvoljene. | Nije dio trenutne implementacije. | Ne zaključivati iz postojanja testa; deploy/pilot tek nakon zasebnog odobrenja i vlasnikove saglasnosti. |
 
 ## ODLOŽENO
 

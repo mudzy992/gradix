@@ -3,9 +3,11 @@
  * Liste mogu filtrirati po datumu/strani; assert = API OK + heading (ne ovisi o list view).
  */
 import { expect, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { test } from "./helpers/annotate";
 import {
   apiGet,
+  apiPatch,
   apiPost,
   createMachine,
   createProject,
@@ -13,7 +15,7 @@ import {
   listEquipmentCategories,
   uniqueCode,
 } from "./helpers/api";
-import { E2E_USERS, loginApi, requireE2ePassword } from "./helpers/auth";
+import { E2E_USERS, loginApi, logoutUi, requireE2ePassword } from "./helpers/auth";
 import { expectHeading } from "./helpers/assert";
 
 test.beforeAll(() => {
@@ -193,5 +195,122 @@ test.describe("M05 fault approval", { tag: ["@deep", "@deep-mehanizacija"] }, ()
       data?: { orders?: Array<{ fault_id: string | null; origin: string }> };
     }).data?.orders ?? [];
     expect(orders.filter((order) => order.fault_id === faultId && order.origin === "FAULT")).toHaveLength(1);
+  });
+});
+
+// P5 — među-modulski ugovor: odobren kvar → jedan nalog → M6 mašinski trošak + idempotentan OUT.
+test.describe("M09 P5 service handoff", { tag: ["@deep", "@deep-mehanizacija"] }, () => {
+  test("APPROVED fault ostaje jedan nalog, M6 knjiži samo mašinu, ponovljeni PART daje jedan OUT", async ({ page }) => {
+    const { machine, faultId } = await createFaultScenario(page, E2E_USERS.owner, "700.00");
+    const faultApproval = await apiPost(page, `/api/machine-faults/${faultId}/approve`, {});
+    expect(faultApproval.status, JSON.stringify(faultApproval.body)).toBe(200);
+
+    const orderResponse = await apiGet(page, `/api/service-orders?machine=${machine.id}`);
+    const orderRows = (orderResponse.body as {
+      data?: { orders?: Array<{ id: string; fault_id: string | null; origin: string }> };
+    }).data?.orders ?? [];
+    const linkedOrders = orderRows.filter((order) => order.fault_id === faultId && order.origin === "FAULT");
+    expect(linkedOrders).toHaveLength(1);
+    const orderId = linkedOrders[0]?.id;
+    if (!orderId) throw new Error("APPROVED fault nije otvorio servisni nalog.");
+
+    // Fault approval is not a service-order estimate approval; reset the estimate below threshold
+    // so the mechanic can execute the approved handoff without an unrelated approval fixture.
+    const resetEstimate = await apiPatch(page, `/api/service-orders/${orderId}`, { plannedCostAmount: "0.00" });
+    expect(resetEstimate.status, JSON.stringify(resetEstimate.body)).toBe(200);
+
+    await logoutUi(page);
+    await loginApi(page, E2E_USERS.mechanic);
+    const stockItemResponse = await apiPost(page, "/api/stock-items", {
+      code: uniqueCode("m09_part"),
+      name: `M09 P5 part ${Date.now()}`,
+      unit: "kom",
+      minQuantity: "0",
+    });
+    expect(stockItemResponse.status, JSON.stringify(stockItemResponse.body)).toBe(200);
+    const stockItemId = String((stockItemResponse.body as { data?: { id?: string } }).data?.id ?? "");
+    if (!stockItemId) throw new Error("Stock item nije kreiran.");
+
+    const receipt = await apiPost(page, "/api/stock-movements", {
+      itemId: stockItemId,
+      kind: "IN",
+      quantity: "2",
+      unitCostAmount: "12.00",
+      note: "M09 P5 E2E prijem",
+    });
+    expect(receipt.status, JSON.stringify(receipt.body)).toBe(200);
+
+    const actionId = uniqueCode("m09_out");
+    const partAction = () => ({
+      localId: randomUUID(),
+      entityType: "service_order_action",
+      actionId,
+      serviceOrderId: orderId,
+      deviceSentAt: new Date().toISOString(),
+      action: {
+        kind: "PART",
+        laborHours: null,
+        externalCostAmount: null,
+        warrantyUntil: null,
+        note: null,
+        part: { itemId: stockItemId, quantity: "1", unitCostAmount: null, note: "M09 P5 E2E" },
+      },
+    });
+    const postPart = () => apiPost(page, "/api/sync/push", { items: [partAction()] });
+    const firstPart = await postPart();
+    expect(firstPart.status, JSON.stringify(firstPart.body)).toBe(200);
+    const firstResult = (firstPart.body as { data?: { results?: Array<{ status: string }> } }).data?.results?.[0];
+    expect(firstResult?.status).toBe("APPLIED");
+    const retryPart = await postPart();
+    expect(retryPart.status, JSON.stringify(retryPart.body)).toBe(200);
+    const retryResult = (retryPart.body as { data?: { results?: Array<{ status: string }> } }).data?.results?.[0];
+    expect(retryResult?.status).toBe("DUPLICATE");
+
+    const started = await apiPost(page, `/api/service-orders/${orderId}/start`, {});
+    expect(started.status, JSON.stringify(started.body)).toBe(200);
+    const finished = await apiPost(page, `/api/service-orders/${orderId}/finish`, { laborHours: "0" });
+    expect(finished.status, JSON.stringify(finished.body)).toBe(200);
+
+    const detailResponse = await apiGet(page, `/api/service-orders/${orderId}`);
+    expect(detailResponse.status, JSON.stringify(detailResponse.body)).toBe(200);
+    const detail = (detailResponse.body as {
+      data?: {
+        order?: { machine_id: string; project_id: string | null };
+        costEntry?: {
+          id: string;
+          amount_amount: string | null;
+          status: string;
+          project_id: string | null;
+          machine_id: string | null;
+          entry_count: number;
+        } | null;
+        parts?: Array<{ id: string; item_id: string }>;
+      };
+    }).data;
+    expect(detail?.order).toMatchObject({ machine_id: machine.id, project_id: null });
+    expect(detail?.costEntry).toMatchObject({
+      amount_amount: "12.00",
+      status: "POSTED",
+      project_id: null,
+      machine_id: machine.id,
+      entry_count: 1,
+    });
+    expect(detail?.parts?.filter((part) => part.item_id === stockItemId)).toHaveLength(1);
+
+    const movementResponse = await apiGet(page, `/api/stock-movements?item=${stockItemId}`);
+    expect(movementResponse.status, JSON.stringify(movementResponse.body)).toBe(200);
+    const movements = (movementResponse.body as {
+      data?: { movements?: Array<{ kind: string; quantity: string; source_type: string | null; source_id: string | null }> };
+    }).data?.movements ?? [];
+    const partSourceId = `${orderId}:sop_${actionId}`;
+    const serviceOuts = movements.filter(
+      (movement) => movement.kind === "OUT" && movement.source_type === "SERVICE_ORDER" && movement.source_id === partSourceId,
+    );
+    expect(serviceOuts).toHaveLength(1);
+    expect(serviceOuts[0]).toMatchObject({
+      quantity: "1.000",
+      source_type: "SERVICE_ORDER",
+      source_id: partSourceId,
+    });
   });
 });

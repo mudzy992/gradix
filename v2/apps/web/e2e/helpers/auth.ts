@@ -136,6 +136,7 @@ export const E2E_USERS = {
   pm: "voditelj@demo.test",
   supervisor: "sef@demo.test",
   worker: "radnik@demo.test",
+  mechanic: "mehanicar@demo.test",
   accountant: "racunovodja@demo.test",
 } as const;
 

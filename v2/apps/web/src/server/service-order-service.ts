@@ -183,6 +183,17 @@ export async function createServiceOrder(
   if (!can(actor.roles, "service.manage")) {
     return { outcome: "FORBIDDEN" as const, code: "ROLE", message: "Nemate pravo na servisne naloge." };
   }
+  const hasPlannedCost = input.plannedCostAmount !== null
+    && input.plannedCostAmount !== undefined
+    && input.plannedCostAmount !== "";
+  const plannedCost = centsFromAmount(input.plannedCostAmount);
+  if (hasPlannedCost && (plannedCost === null || plannedCost < 0n)) {
+    return {
+      outcome: "VALIDATION_FAILED" as const,
+      code: "PLANNED_COST_INVALID",
+      message: "Predračun mora biti nenegativan iznos sa dvije decimale.",
+    };
+  }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
     if (!await equipmentTargetAllowed(client, actor, input.projectId, input.machineId)
         || (actor.scope === "SELF" && !await isActorWorker(client, actor, input.assignedMechanicWorkerId))) {
@@ -233,7 +244,6 @@ export async function createServiceOrder(
     }
 
     const currency = await companyCurrencyCode(client, actor.companyId);
-    const plannedCost = centsFromAmount(input.plannedCostAmount);
     const quote = centsFromAmount(input.externalQuoteAmount);
     const threshold = await serviceThreshold(client, actor.companyId);
     const check = serviceApprovalCheck({
@@ -355,7 +365,15 @@ export async function insertServiceApprovalRequest(
         AND status = 'OPEN' LIMIT 1`,
     [input.companyId, input.orderId],
   );
-  if (existing.rows[0]) return existing.rows[0].id;
+  if (existing.rows[0]) {
+    await client.query(
+      `UPDATE public.approval_requests
+          SET amount_cents = $3, currency_code = $4, updated_at = clock_timestamp()
+        WHERE company_id = $1 AND id = $2 AND status = 'OPEN'`,
+      [input.companyId, existing.rows[0].id, input.amountCents.toString(), input.currencyCode],
+    );
+    return existing.rows[0].id;
+  }
   const id = `apr_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
   await client.query(
     `INSERT INTO public.approval_requests

@@ -374,6 +374,8 @@ describeDb("F8 servis i održavanje — integraciono", () => {
       description,
       plannedCostAmount: "nije-iznos",
     }));
+    const body = await response.json() as { error?: { code?: string } };
+    expect(body.error?.code).toBe("VALIDATION_FAILED");
     const after = await admin.query<{ order_count: number; approval_count: number }>(
       `SELECT
          (SELECT count(*)::int FROM public.service_orders WHERE company_id=$1 AND description=$2) AS order_count,
@@ -407,6 +409,8 @@ describeDb("F8 servis i održavanje — integraciono", () => {
       description,
       plannedCostAmount: "-17.50",
     }));
+    const body = await response.json() as { error?: { code?: string } };
+    expect(body.error?.code).toBe("VALIDATION_FAILED");
     const after = await admin.query<{ order_count: number; approval_count: number }>(
       `SELECT
          (SELECT count(*)::int FROM public.service_orders WHERE company_id=$1 AND description=$2) AS order_count,
@@ -802,14 +806,13 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     expect(finished.status).toBe(200);
 
     await withCompany(admin, companyId(CO_A), async (client) => {
-      const entries = await client.query<{ project_id: string | null; machine_id: string; amount_cents: string }>(
+      const entries = await client.query<{ project_id: string | null; machine_id: string | null; amount_cents: string }>(
         `SELECT project_id, machine_id, amount_cents::text FROM public.cost_entries
           WHERE company_id = $1 AND source_type = 'SERVICE_ORDER' AND source_id = $2`,
         [CO_A, withProject.id],
       );
       expect(entries.rowCount).toBe(1);
-      expect(entries.rows[0]!.project_id).toBe(projectId);
-      expect(entries.rows[0]!.amount_cents).toBe("4000"); // 2 h × 20,00 KM
+      expect(entries.rows[0]).toMatchObject({ project_id: projectId, machine_id: null, amount_cents: "4000" }); // 2 h × 20,00 KM
     });
   });
 

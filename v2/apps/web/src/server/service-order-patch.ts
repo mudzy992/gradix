@@ -7,8 +7,8 @@ import { equipmentRecordAllowed, equipmentTargetAllowed, isActorWorker, type Equ
  * jer uz sebe nose `started_at`, satnicu i knjiženje. Da `PATCH` smije pisati iznos, ekran bi
  * mogao „popraviti“ trošak mimo ledgera — a ledger je dokaz.
  *
- * Predračun iznad praga otvara zahtjev za odobrenje ODMAH; spuštanje ispod praga NIJE razlog za
- * gašenje zahtjeva koji je već odobren (istorija odobrenja se ne prepisuje).
+ * Predračun iznad praga otvara zahtjev za odobrenje ODMAH; promjena procjene iznad praga osvježava
+ * postojeći OPEN zahtjev, a start provjerava da APPROVED iznos odgovara aktuelnoj procjeni.
  */
 import type { Pool } from "pg";
 import { companyId as toCompanyId, withCompany } from "@gradix/db";

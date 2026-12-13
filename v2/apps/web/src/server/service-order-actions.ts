@@ -139,13 +139,14 @@ export async function approvalBlock(
       message: "Vanjski servis iznad praga traži ponudu prije odobrenja i početka rada.",
     };
   }
-  const approval = await client.query<{ status: string }>(
-    `SELECT status FROM public.approval_requests
+  const approval = await client.query<{ status: string; amount_cents: string }>(
+    `SELECT status, amount_cents::text FROM public.approval_requests
       WHERE company_id = $1 AND subject_type = 'service_order' AND subject_id = $2
       ORDER BY created_at DESC LIMIT 1`,
     [companyId, orderId],
   );
-  if (approval.rows[0]?.status !== "APPROVED") {
+  const latestApproval = approval.rows[0];
+  if (!latestApproval || latestApproval.status !== "APPROVED" || BigInt(latestApproval.amount_cents) !== planned) {
     return {
       outcome: "CONFLICT",
       code: "SERVICE_APPROVAL_REQUIRED",
@@ -454,10 +455,16 @@ export async function approveServiceOrder(
     if (!await equipmentRecordAllowed(client, actor, "order", orderId)) return { outcome: "NOT_FOUND", code: "NOT_FOUND", message: "Nalog ne postoji." };
     const current = await orderStatus(client, actor.companyId, orderId);
     if (!current.ok) return current.result;
-    const open = await client.query<{ id: string }>(
-      `SELECT id FROM public.approval_requests
+    const order = await client.query<{ amount_cents: string | null }>(
+      `SELECT amount_cents::text FROM public.service_orders WHERE company_id = $1 AND id = $2`,
+      [actor.companyId, orderId],
+    );
+    const currentAmount = BigInt(order.rows[0]?.amount_cents ?? "0");
+    const open = await client.query<{ id: string; amount_cents: string }>(
+      `SELECT id, amount_cents::text FROM public.approval_requests
         WHERE company_id = $1 AND subject_type = 'service_order' AND subject_id = $2
-          AND status = 'OPEN' LIMIT 1`,
+          AND status = 'OPEN'
+        ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
       [actor.companyId, orderId],
     );
     if (!open.rows[0]) {
@@ -465,6 +472,13 @@ export async function approveServiceOrder(
         outcome: "CONFLICT" as const,
         code: "NO_OPEN_REQUEST",
         message: "Nema otvorenog zahtjeva za odobrenje.",
+      };
+    }
+    if (BigInt(open.rows[0].amount_cents) !== currentAmount) {
+      return {
+        outcome: "CONFLICT" as const,
+        code: "SERVICE_APPROVAL_STALE",
+        message: "Zahtjev za odobrenje više ne odgovara aktuelnom predračunu.",
       };
     }
     await client.query(
