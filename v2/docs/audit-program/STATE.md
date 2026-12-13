@@ -2,32 +2,28 @@
 
 ## Završeno
 - Vlasnik je potvrdio D-047 datum 2026-12-13; scope ostaje P1 (M09-F001–F003) i P5.
-- P1/P5 poslovna osnova je `40f1da4`; remote osnova `32555b9` ima zeleni CI.
-- Migracija koristi `CREATE OR REPLACE FUNCTION`; nema backfill-a ni izmjene postojećih poslovnih redova.
-- `00-UKRSTENO.md` bilježi privremeni S3 za postojeće naloge bez backfill-a i UTC datum knjiženja (P4).
-- Novi `m09-p1-deep.spec.ts` sadrži tri API-kreirana scenarija, bez seed ID-jeva, tagovana `@deep-mehanizacija`.
-- Commit `2bb0b11` je pushan na `arena/7b5ea9bf-gradix`; `stash@{0}` ostaje netaknut.
-- CI `49155752429` za SHA `2bb0b11` pao je u web integracijskim testovima.
-- Anotacije izdvajaju testove za neparsabilan i negativan predračun; oba su očekivala `VALIDATION_FAILED`.
-- Nema anotacije o padu `packages/db`. Log download vraća EOF; summary brojevi nisu potvrđeni.
-- E2E, a11y i završni preflight bili su preskočeni nakon pada testova.
-- Vlasnik je odobrio usko razlikovanje negativnog iznosa od neparsabilnog unosa i izmjenu jedne postojeće integracijske asercije.
+- P1/P5 poslovna osnova je commit `40f1da4`; najnovija lokalna provjera je pushani SHA `accf3f9`.
+- Migracija `20261202100000_m09_fault_estimate_actual_separation` koristi `CREATE OR REPLACE FUNCTION`.
+- Migracija ne radi backfill niti mijenja postojeće poslovne redove; zapisuje samo verziju migracije.
+- `00-UKRSTENO.md` bilježi privremeni S3 za stare naloge bez backfill-a i UTC datum knjiženja (P4).
+- POST `/api/service-orders` izlaže `PLANNED_COST_INVALID` samo za negativan predračun; katalog/status su HTTP 400.
+- `m09-p1-deep.spec.ts` pokriva tri API-kreirana scenarija, bez seed ID-jeva, uz `@deep-mehanizacija`.
+- CI `49155752429` pao je na dvije stare web integracijske asercije; mapiranje je suženo i negativna asercija ažurirana.
+- CI `49158755539` je zelen za SHA `accf3f93484b6475c0f7fc64cddcb218ceaacaf9`.
+- E2E anotacija `@deep-mehanizacija` javlja 24 prolaza; DB test korak, a11y i oba preflight koraka su uspješni.
+- Raw log download vraća EOF; tačne `[db-test-summary]` i `[web-db-test-summary]` linije nisu provjerene.
+- Workflow je koristio `REQUIRE_DB_TESTS=1`; oba runnera padaju ako je bilo DB testova preskočeno.
+- `stash@{0}` ostaje netaknut; P2/P3/P4/P6 nisu odobreni.
 
 ## U radu
-- Ruta sada mapira samo validno formatiran negativan predračun na `PLANNED_COST_INVALID`; neparsabilan unos zadržava `VALIDATION_FAILED`.
-- Negativni POST test u `f8-service-orders.integration.test.ts` očekuje `PLANNED_COST_INVALID`; ostala poslovna ponašanja nisu mijenjana.
-- Lokalno su prošli web typecheck/ESLint, contracts (22/22), OpenAPI check, Playwright discovery (6 projekcija), audit lint i `git diff --check`.
-- Novi integracijski test i E2E nisu izvršeni protiv lokalne baze; treba ih potvrditi na novom CI SHA.
-- `49100402217` attempt 1 pao je u `packages/db`; konkretan test nije potvrđen zbog nedostupnog loga.
+- Vizuelni pregled `mehanicar@demo.test` i `vlasnik@demo.test` nije izvršen; navesti ih kao ručni PR pregled.
+- Attempt 1 u `49100402217` imao je pad u `packages/db`; test nije utvrđen jer log nije dostupan.
+- Svaki novi commit na grani traži novi push CI; PR ostaje blokiran dok taj CI ne bude zelen.
 
 ## Sljedeće
-1. Pregledati diff, commitovati izmjene bez `[skip ci]` i pushati samo `arena/7b5ea9bf-gradix`.
-2. Na novom SHA potvrditi oba DB summary-ja sa `skipped=0`, P1 E2E, a11y i preflight.
-3. Tek nakon zelenog CI-ja otvoriti PR `arena` → `v2-bootstrap`; ne merge-ovati.
-
-## Ograničenja
-- P2/P3/P4/P6 nisu odobreni; M09 matrica nije zatvorena na osnovu P1/P5 dokaza.
-- Vizuelni pregled `mehanicar@demo.test` i `vlasnik@demo.test` treba navesti u PR opisu; nije potvrđen u ovom radu.
+1. Pushati samo `arena/7b5ea9bf-gradix` i provjeriti CI na njegovom najnovijem SHA.
+2. Ako je CI zelen, otvoriti PR `arena` → `v2-bootstrap` s run/SHA, migracijom, E2E i vizuelnim pregledom.
+3. Ne merge-ovati PR.
 
 ## Pitanja za vlasnika
-- Za CI `49100402217` attempt 1 još nema loga; konkretan DB test nije potvrđen.
+- Za `49100402217` attempt 1 i dalje nema dovoljno dokaza da se imenuje konkretan DB test.
