@@ -275,7 +275,13 @@ test.describe("M09 P5 service handoff", { tag: ["@deep", "@deep-mehanizacija"] }
     expect(detailResponse.status, JSON.stringify(detailResponse.body)).toBe(200);
     const detail = (detailResponse.body as {
       data?: {
-        order?: { machine_id: string; project_id: string | null };
+        order?: {
+          machine_id: string;
+          project_id: string | null;
+          planned_cost_amount: string | null;
+          external_cost_amount: string;
+          total_cost_amount: string;
+        };
         costEntry?: {
           id: string;
           amount_amount: string | null;
@@ -287,7 +293,13 @@ test.describe("M09 P5 service handoff", { tag: ["@deep", "@deep-mehanizacija"] }
         parts?: Array<{ id: string; item_id: string }>;
       };
     }).data;
-    expect(detail?.order).toMatchObject({ machine_id: machine.id, project_id: null });
+    expect(detail?.order).toMatchObject({
+      machine_id: machine.id,
+      project_id: null,
+      planned_cost_amount: "0.00",
+      external_cost_amount: "0.00",
+      total_cost_amount: "12.00",
+    });
     expect(detail?.costEntry).toMatchObject({
       amount_amount: "12.00",
       status: "POSTED",

@@ -260,8 +260,10 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     const faultId = `flt_f8_${RUN}`;
     await withCompany(admin, companyId(CO_A), async (client) => {
       await client.query(
-        `INSERT INTO machine_faults (id, company_id, machine_id, reported_at, title, priority, status, created_by, updated_by)
-         VALUES ($1,$2,$3, now(), 'Kvar hidraulike', 'HIGH', 'OPEN', $4, $4)`,
+        `INSERT INTO machine_faults
+           (id, company_id, machine_id, reported_at, title, priority, status, estimated_cost_cents,
+            currency_code, created_by, updated_by)
+         VALUES ($1,$2,$3, now(), 'Kvar hidraulike', 'HIGH', 'OPEN', 70000, 'BAM', $4, $4)`,
         [faultId, CO_A, MACHINE, USER_OWNER],
       );
       await client.query(
@@ -276,6 +278,17 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     expect(fromFault).toHaveLength(1);
     expect(fromFault[0]!.priority).toBe("HIGH");
     expect(fromFault[0]!.status).toBe("PLANNED");
+    const faultOrderCosts = await admin.query<{
+      amount_cents: string;
+      external_cost_cents: string;
+      total_cost_cents: string;
+    }>(
+      `SELECT amount_cents::text, external_cost_cents::text, total_cost_cents::text
+         FROM public.service_orders WHERE company_id=$1 AND fault_id=$2`,
+      [CO_A, faultId],
+    );
+    expect(faultOrderCosts.rowCount).toBe(1);
+    expect(faultOrderCosts.rows[0]).toEqual({ amount_cents: "70000", external_cost_cents: "0", total_cost_cents: "0" });
 
     // Ponovni prelaz u APPROVED ne smije praviti drugi nalog (UNIQUE po kvaru).
     await withCompany(admin, companyId(CO_A), async (client) => {

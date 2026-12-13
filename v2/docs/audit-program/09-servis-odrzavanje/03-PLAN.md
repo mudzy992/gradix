@@ -2,7 +2,7 @@
 
 **Snimak:** 2026-11-27 · Izvori: [01-AUDIT.md](01-AUDIT.md), [02-DIZAJN.md](02-DIZAJN.md), [specifikacija 09](../../specs/09-servis-odrzavanje.md) §§1–5.
 
-**Status:** D-047 odobrava samo P1 (M09-F001–F003) i P5. Etapa A je mapirana; test-first P1 regresije su crvene na PostgreSQL CI baseline-u `49043283969` prije produkcijskih izmjena. Minimalni P1 popravci i P5 E2E su sada lokalno implementirani; ciljani PostgreSQL i E2E prolazi na ovom patchu još nisu potvrđeni. P2/P3/P4/P6 nisu odobreni; matrica se ne zatvara prije zelenog CI-ja.
+**Status:** D-047 odobrava samo P1 (M09-F001–F003) i P5. Test-first P1 regresije su crvene na baseline-u `49043283969`; prvi post-fix CI `49045154839` potvrdio je zelene API+DB testove, ali P5 E2E otkrio je da approved-fault estimate ulazi u actual cost. M09 migration/test korekcija je sada lokalna i čeka CI. P2/P3/P4/P6 nisu odobreni; matrica ostaje otvorena do zelenog CI-ja.
 
 ## Etapa A — odluke, mapa i testni nacrt
 
@@ -38,8 +38,9 @@
 - Playwright test za M09 P5 je dodat u `apps/web/e2e/mehanizacija-deep.spec.ts` pod `@deep-mehanizacija`; postojeći demo seed daje `mehanicar@demo.test`. Workflow nije mijenjan.
 - Lokalno poslije izmjena: typecheck, ciljani ESLint, audit lint i diff check su prošli. `playwright test ... --list` je našao 18 tagovanih testova (desktop+mobile), ali testovi nisu izvršeni.
 - Lokalni ciljani DB runner je pokrenut sa `REQUIRE_DB_TESTS=1`: 0 passed, 0 failed, 24 skipped (0 executed), izlaz 1 jer lokalna PostgreSQL konfiguracija nedostaje. Ovo nije prolaz.
-- [CI 49043283969](https://github.com/mudzy992/gradix/actions/runs/49043283969), SHA `8d0ec2a`, jeste stvarni crveni API+DB baseline prije produkcijskih izmjena; check anotacije potvrđuju sve tri F001–F003 grupe. Post-fix DB/E2E CI još nije pokrenut.
-- [Report run 49043244047](https://github.com/mudzy992/gradix/actions/runs/49043244047) pao je prvi put na MinIO image pull zbog registry `retry-after`/rate-limit poruke, ne zbog M09/report testa. Ponovljeni job je prošao MinIO setup i report-flow; konačan ishod je `success`.
+- [CI 49043283969](https://github.com/mudzy992/gradix/actions/runs/49043283969), SHA `8d0ec2a`, jeste crveni API+DB baseline prije produkcijskih izmjena; anotacije potvrđuju sve tri F001–F003 grupe.
+- [CI 49045154839](https://github.com/mudzy992/gradix/actions/runs/49045154839), SHA `ffad3bb`: cijeli DB test-korak je prošao; dva P5 E2E projekta su pala jer ledger iznos bio 712.00 umjesto 12.00. Fault trigger je kopirao estimate u `external_cost_cents`; lokalna M09 migration/test korekcija odvaja estimate od actual cost. Nju CI još nije pokrenuo.
+- [Report run 49045154877](https://github.com/mudzy992/gradix/actions/runs/49045154877) je prošao. Prethodni [49043244047](https://github.com/mudzy992/gradix/actions/runs/49043244047) prvi put pao je na MinIO registry `retry-after`; rerun je bio green.
 
 ## Etapa B — popravke (redoslijed)
 
@@ -49,7 +50,7 @@
 | P2 — usaglasi role i scope | Nakon A0 testirati svaku rolu na GET/list/detail, POST/PATCH/start/finish/parts, stock read/write i approval; provjeriti PROJECTS scope, drugu firmu i anoniman zahtjev. Uskladiti route, servis i UI s potvrđenim ugovorom. | Role matrix API+DB; HTTP odgovor bez troška/zalihe za zabranjenu rolu i bez cross-tenant metapodataka. | M09-F004; ACCOUNTANT vidi finansijske iznose, PM/SS trenutno dobijaju dodatni write. |
 | P3 — preventivni ciklus | Dodati HOURS/KM/DAYS testove za plan ekran i worker; odabrati mjerilo iste jedinice, pozvati pomak plana na završetku i povezati mjesečne actuals sa `SERVICE` komponentom. | M9 integration testovi: due status, jedna obavijest/nalog po ciklusu, završetak pomjera plan, actuals upsert/storno i historijski snapshot ostaje. | M09-F005–F007; koordinisati M5 mjerni izvor; ne preuzimati M11 skladišni scope. |
 | P4 — lokalni datum i Pregled | Ujednačiti datum pouzdanosti, satnice, `occurred_on` i M9 agregata sa `companies.timezone`; odobrenje pažnje broji stvarni OPEN request; linkovi kartice otvaraju traženi status. | Rubni testovi oko ponoći za dvije zone; test overdue plana, `PLANNED` bez approvala i statusnog linka. | M09-F008/F009; worker i zajednički Pregled se potvrđuju u M12, bez pretpostavke da je posao isporučen. |
-| P5 — među-modulska verifikacija | E2E sada veže APPROVED fault→tačno jedan nalog, jedan M6 zapis sa samo jednim nosiocem (projekat ili mašina) i PART retry koji ostavlja jedan OUT. | Test je dodat i tagovan `@deep-mehanizacija`; API detail uključuje `machine_id` i aktivni ledger red count za direktnu aserciju. Tagged E2E i targeted DB test još moraju proći CI. | Ne duplirati M05-F002; M6 ledger i M11 nabavka ostaju vlasnicima tih modula. |
+| P5 — među-modulska verifikacija | Fault estimate ostaje planned, ne incurred external cost; E2E veže APPROVED fault→jedan nalog, jedan M6 red sa project ILI machine nosiocem i retry PART→jedan OUT. | M09 migration i DB assertion su dodani; tagged E2E provjerava `machine_id`, `project_id`, ledger count i OUT source. Follow-up CI još mora proći. | Ne duplirati M05-F002; M6 ledger i M11 nabavka ostaju vlasnicima tih modula. |
 | P6 — runtime kapija (nije odobren D-047) | Ostaje budući release paket; ne izvršavati P6-specifični migration/RLS preflight ili pilot u ovom radu. Uobičajene provjere potrebne da se dokažu P1/P5 ostaju dozvoljene. | Nije dio trenutne implementacije. | Ne zaključivati iz postojanja testa; deploy/pilot tek nakon zasebnog odobrenja i vlasnikove saglasnosti. |
 
 ## ODLOŽENO
