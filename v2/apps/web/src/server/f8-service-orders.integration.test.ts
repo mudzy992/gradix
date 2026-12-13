@@ -358,6 +358,72 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     }
   });
 
+  it("neparsabilan POST predračun se odbija bez naloga i zahtjeva", async () => {
+    const description = `Neparsabilan predračun ${RUN}`;
+    const before = await admin.query<{ order_count: number; approval_count: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM public.service_orders WHERE company_id=$1 AND description=$2) AS order_count,
+         (SELECT count(*)::int FROM public.approval_requests WHERE company_id=$1 AND subject_type='service_order') AS approval_count`,
+      [CO_A, description],
+    );
+    const response = await ordersPost(jsonRequest("http://t/api/service-orders", COOKIES.mech, {
+      machineId: MACHINE,
+      origin: "MANUAL",
+      kind: "INTERNAL",
+      priority: "HIGH",
+      description,
+      plannedCostAmount: "nije-iznos",
+    }));
+    const after = await admin.query<{ order_count: number; approval_count: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM public.service_orders WHERE company_id=$1 AND description=$2) AS order_count,
+         (SELECT count(*)::int FROM public.approval_requests WHERE company_id=$1 AND subject_type='service_order') AS approval_count`,
+      [CO_A, description],
+    );
+    expect({
+      status: response.status,
+      orderCount: after.rows[0]?.order_count,
+      approvalCount: after.rows[0]?.approval_count,
+    }).toEqual({
+      status: 400,
+      orderCount: 0,
+      approvalCount: before.rows[0]?.approval_count,
+    });
+  });
+
+  it("negativan POST predračun se odbija bez naloga i zahtjeva", async () => {
+    const description = `Negativan predračun ${RUN}`;
+    const before = await admin.query<{ order_count: number; approval_count: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM public.service_orders WHERE company_id=$1 AND description=$2) AS order_count,
+         (SELECT count(*)::int FROM public.approval_requests WHERE company_id=$1 AND subject_type='service_order') AS approval_count`,
+      [CO_A, description],
+    );
+    const response = await ordersPost(jsonRequest("http://t/api/service-orders", COOKIES.mech, {
+      machineId: MACHINE,
+      origin: "MANUAL",
+      kind: "INTERNAL",
+      priority: "HIGH",
+      description,
+      plannedCostAmount: "-17.50",
+    }));
+    const after = await admin.query<{ order_count: number; approval_count: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM public.service_orders WHERE company_id=$1 AND description=$2) AS order_count,
+         (SELECT count(*)::int FROM public.approval_requests WHERE company_id=$1 AND subject_type='service_order') AS approval_count`,
+      [CO_A, description],
+    );
+    expect({
+      status: response.status,
+      orderCount: after.rows[0]?.order_count,
+      approvalCount: after.rows[0]?.approval_count,
+    }).toEqual({
+      status: 400,
+      orderCount: 0,
+      approvalCount: before.rows[0]?.approval_count,
+    });
+  });
+
   it("DB principal odbija INSERT servisnog naloga za OPEN kvar", async () => {
     const faultId = `flt_m05_dbins_${RUN}`;
     await withCompany(admin, companyId(CO_A), (client) => client.query(
@@ -777,6 +843,49 @@ describeDb("F8 servis i održavanje — integraciono", () => {
     });
   });
 
+  it("stvarni trošak 0 uz pozitivan predračun knjiži 0 u M6", async () => {
+    const order = await createOrder(COOKIES.mech, {
+      machineId: MACHINE,
+      origin: "MANUAL",
+      kind: "INTERNAL",
+      priority: "HIGH",
+      description: `Pozitivan predračun, nulti stvarni trošak ${RUN}`,
+      plannedCostAmount: "700.00",
+    });
+    expect(order.status).toBe(200);
+    const approved = await approvePost(
+      jsonRequest(`http://t/api/service-orders/${order.id}/approve`, COOKIES.owner),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(approved.status).toBe(200);
+    const started = await startPost(
+      jsonRequest(`http://t/api/service-orders/${order.id}/start`, COOKIES.mech),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(started.status).toBe(200);
+    const finished = await finishPost(
+      jsonRequest(`http://t/api/service-orders/${order.id}/finish`, COOKIES.mech, { laborHours: "0" }),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(finished.status).toBe(200);
+
+    await withCompany(admin, companyId(CO_A), async (client) => {
+      const orderRow = await client.query<{ amount_cents: string; total_cost_cents: string; status: string }>(
+        `SELECT amount_cents::text, total_cost_cents::text, status
+           FROM public.service_orders WHERE company_id=$1 AND id=$2`,
+        [CO_A, order.id],
+      );
+      expect(orderRow.rows[0]).toMatchObject({ amount_cents: "70000", total_cost_cents: "0", status: "DONE" });
+      const entries = await client.query<{ amount_cents: string | null; status: string }>(
+        `SELECT amount_cents::text, status FROM public.cost_entries
+          WHERE company_id=$1 AND source_type='SERVICE_ORDER' AND source_id=$2`,
+        [CO_A, order.id],
+      );
+      expect(entries.rowCount).toBe(1);
+      expect(entries.rows[0]).toMatchObject({ amount_cents: "0", status: "POSTED" });
+    });
+  });
+
   /* ------------------------------------------------------------ 6. odobrenje */
 
   it("predračun iznad praga traži odobrenje i blokira početak; bez role je 403", async () => {
@@ -811,6 +920,71 @@ describeDb("F8 servis i održavanje — integraciono", () => {
       { params: Promise.resolve({ id: order.id }) },
     );
     expect(ownerApprove.status).toBe(200);
+  });
+
+  it("PATCH uz OPEN approval obnavlja iznos i stara odluka ne otključava novu procjenu", async () => {
+    const order = await createOrder(COOKIES.owner, {
+      machineId: MACHINE,
+      origin: "MANUAL",
+      kind: "INTERNAL",
+      priority: "HIGH",
+      description: `Obnova OPEN odobrenja ${RUN}`,
+      plannedCostAmount: "700.00",
+    });
+    expect(order.status).toBe(200);
+
+    const patch = await orderPatch(
+      jsonRequest(`http://t/api/service-orders/${order.id}`, COOKIES.owner, { plannedCostAmount: "800.00" }, "PATCH"),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(patch.status).toBe(200);
+    const refreshed = await admin.query<{ amount_cents: string; status: string }>(
+      `SELECT amount_cents::text, status FROM public.approval_requests
+        WHERE company_id=$1 AND subject_type='service_order' AND subject_id=$2 AND status='OPEN'`,
+      [CO_A, order.id],
+    );
+    expect(refreshed.rowCount).toBe(1);
+    expect(refreshed.rows[0]).toMatchObject({ amount_cents: "80000", status: "OPEN" });
+
+    const blockedBeforeApproval = await startPost(
+      jsonRequest(`http://t/api/service-orders/${order.id}/start`, COOKIES.mech),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(blockedBeforeApproval.status).toBe(409);
+
+    const currentApproval = await approvePost(
+      jsonRequest(`http://t/api/service-orders/${order.id}/approve`, COOKIES.owner),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(currentApproval.status).toBe(200);
+    const changedAgain = await orderPatch(
+      jsonRequest(`http://t/api/service-orders/${order.id}`, COOKIES.owner, { plannedCostAmount: "900.00" }, "PATCH"),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(changedAgain.status).toBe(200);
+    const newest = await admin.query<{ amount_cents: string; status: string }>(
+      `SELECT amount_cents::text, status FROM public.approval_requests
+        WHERE company_id=$1 AND subject_type='service_order' AND subject_id=$2 AND status='OPEN'`,
+      [CO_A, order.id],
+    );
+    expect(newest.rowCount).toBe(1);
+    expect(newest.rows[0]).toMatchObject({ amount_cents: "90000", status: "OPEN" });
+    const blockedByNewEstimate = await startPost(
+      jsonRequest(`http://t/api/service-orders/${order.id}/start`, COOKIES.mech),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(blockedByNewEstimate.status).toBe(409);
+
+    const finalApproval = await approvePost(
+      jsonRequest(`http://t/api/service-orders/${order.id}/approve`, COOKIES.owner),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(finalApproval.status).toBe(200);
+    const started = await startPost(
+      jsonRequest(`http://t/api/service-orders/${order.id}/start`, COOKIES.mech),
+      { params: Promise.resolve({ id: order.id }) },
+    );
+    expect(started.status).toBe(200);
   });
 
   it("vanjski servis iznad praga bez ponude ne počinje (EXTERNAL_QUOTE_REQUIRED)", async () => {
