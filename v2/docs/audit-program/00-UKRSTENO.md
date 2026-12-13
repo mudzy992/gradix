@@ -2,7 +2,9 @@
 
 **Snimak:** 2026-11-27 · **Grana:** `arena/7b5ea9bf-gradix` · **Pregledani ref:** `e7a37910a9c0a651d3d77a059592d755330b399c`. **Namjena:** G1 vlasnički pregled granica, S0/S1 i predloženog redoslijeda; ovo nije odobrenje za kodiranje.
 
-**Dokazni status:** G1 pregled je bio statički; kasniji M05 CI dokaz je naveden uz F001/F002. Za ostale module, deploy, pilot i staging pregled vlasnika ovdje nema novog dokaza. Poslovni kod nije mijenjan u ovom ukrštenom pregledu.
+**Dokazni status:** G1 pregled je bio statički; M05 CI dokaz je naveden uz F001/F002.
+**M09 D-047:** [CI 49100402217 attempt 2](https://github.com/mudzy992/gradix/actions/runs/49100402217/attempts/2) prošao je P1 DB + P5 E2E; [report-flow 49100402232](https://github.com/mudzy992/gradix/actions/runs/49100402232) prošao. Ovo ne zatvara ostale M09 nalaze.
+Za druge module, deploy, pilot i staging pregled vlasnika nema novog dokaza. Poslovni kod nije mijenjan u ovom ukrštenom pregledu.
 
 ## Registar vlasnik → potrošači → mehanizam
 

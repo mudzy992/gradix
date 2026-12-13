@@ -1,36 +1,31 @@
 # STATE — M09 P1/P5
 
 ## Završeno
-- D-047: samo P1 (M09-F001–F003) i P5; P2/P3/P4/P6 nisu odobreni. Bez M6/M11/M12/M7 koda.
-- A0: ne mijenjati service/stock/equipment dozvole ni route guardove. A1: bez nove cancel rute/UI-ja; reject ostaje.
-- Branch `arena/7b5ea9bf-gradix`; baseline commit `8d0ec2a`, prvi P1/P5 patch `ffad3bb`.
-- [CI 49043283969](https://github.com/mudzy992/gradix/actions/runs/49043283969) dokazao crveni PostgreSQL baseline prije popravki:
-  - total 0 uz procjenu 700 KM knjižio je 70000, očekivano 0/POSTED;
-  - neparsabilan i negativan POST vratili su 200 i napravili nalog, očekivano 400 i nula naloga;
-  - PATCH je ostavio OPEN approval na 70000, očekivano 80000.
-- Check anotacije daju ove ishode; GitHub log download je vraćao EOF. Push run `49043244068` je otkazan u setup-node.
-- [CI 49045154839](https://github.com/mudzy992/gradix/actions/runs/49045154839): lint/typecheck i API+DB su prošli; P5 E2E pao je na desktopu i mobileu.
-- P5 je očekivao 12.00, ali dobio 712.00: fault trigger je preselio estimate u `external_cost_cents`.
-- [CI 49046560186](https://github.com/mudzy992/gradix/actions/runs/49046560186) pao je u F8 testu: fixture nije imao M05 approval od 70000.
-  E2E je preskočen.
-- [Report 49046560177](https://github.com/mudzy992/gradix/actions/runs/49046560177) prošao.
-- Prvi report run `49043244047` pao je na registry rate-limit; rerun je prošao.
+- D-047 odobrava samo P1 (M09-F001–F003) i P5; P2/P3/P4/P6 nisu odobreni.
+- A0: bez izmjena service/stock/equipment dozvola i route guardova. A1: nema nove cancel rute/UI-ja.
+- Branch `arena/7b5ea9bf-gradix`; baseline `8d0ec2a`, P1/P5 implementacija `ffad3bb`.
+- [CI 49043283969](https://github.com/mudzy992/gradix/actions/runs/49043283969) potvrdio je crveni DB baseline za F001–F003.
+- [CI 49045154839](https://github.com/mudzy992/gradix/actions/runs/49045154839): DB je prošao; P5 E2E našao je 712.00 umjesto 12.00.
+- Migration `5918a84` odvaja planned fault estimate od incurred external/total cost.
+- [CI 49046560186](https://github.com/mudzy992/gradix/actions/runs/49046560186) otkrio je da F8 fixture nije seedao matching M05 approval; E2E je preskočen.
+- Commit `40f1da4` dodao je matching approval fixture prije APPROVED statusa.
+- [CI 49100402217 attempt 1](https://github.com/mudzy992/gradix/actions/runs/49100402217) pao je na DB test koraku; log download je završio EOF.
+- [CI 49100402217 attempt 2](https://github.com/mudzy992/gradix/actions/runs/49100402217/attempts/2) prošao je DB testove i Playwright E2E.
+- [Report-flow 49100402232](https://github.com/mudzy992/gradix/actions/runs/49100402232) prošao.
+- P1 koristi postojeći M6 `postCost`; `cost-entry-service.ts` nije mijenjan u M09 patchu.
+- P5 E2E asertuje machine-only ledger (`project_id=null`, `machine_id` tačan) i tačan PART OUT source ID.
 
 ## U radu
-- P1: M09 `service-order-transaction.ts` koristi postojeći M6 `postCost` API sa izvedenim totalom, uključujući nulu.
-- M09 upis bira samo project ID ili machine ID; M6 `cost-entry-service.ts` nije izmijenjen.
-- M09 migration odvaja fault estimate (`amount_cents`) od actual external/total costa, koji počinje na 0.
-- F8 DB test traži estimate 70000, external 0 i total 0; test sada seed-a matching M05 approval request.
-- P5 E2E traži samo jedan ledger subject (project ili machine), jedan entry i tačan PART/OUT source ID.
-- E2E je pod `@deep-mehanizacija`; koristi seeded `mehanicar@demo.test`. Workflow nije mijenjan.
-- Nakon fixture korekcije lokalno su prošli typecheck, ciljani ESLint, audit lint, matrix parity, app coverage i diff check.
-- Lokalni PostgreSQL nije dostupan: ciljano `REQUIRE_DB_TESTS=1` dalo je 0 executed / 24 skipped / exit 1.
-- Migration commit `5918a84` je pushan; matching M05 approval fixture je dopunjen i čeka follow-up CI. Matrica ostaje otvorena.
+- D-047 P1/P5 je CI-verificiran; ovo ne zatvara cijeli M09 audit ni neodobrene pakete.
+- Matrica ažurirana za P1 `M09-001–003` i P5 `M09-060–062`; ostali redovi ostaju otvoreni.
+- Lokalni typecheck, cilj. ESLint, audit lint, matrix parity, app coverage i diff check prošli.
+- Lokalni PostgreSQL nije dostupan: targeted runner imao je 0 izvršenih / 24 skipped / exit 1; to nije prolaz.
+- Report run `49045154877` je prolazio; MinIO rate-limit u `49043244047` je riješen rerunom.
 
 ## Sljedeće
-1. Pokrenuti CI za fixture korekciju i sačekati PostgreSQL testove, P5 E2E i report-flow.
-2. Potvrditi zeleno za cijeli CI; E2E/DB skip ne računati kao prolaz.
-3. Tek nakon zelenog CI-ja ažurirati matricu/ukršteni registar i razmotriti PR ka `v2-bootstrap`.
+1. Ne širiti D-047 scope: P2/P3/P4/P6 i preostali `NOT_IMPLEMENTED` redovi ostaju otvoreni.
+2. Svaku novu M09 izmjenu vezati za zasebno odobrenje i odgovarajuće CI dokazivanje.
+3. Ne označavati cijelu M09 matricu zatvorenom na osnovu P1/P5 CI-ja.
 
 ## Pitanja za vlasnika
-- Nema otvorenih odluka za P1/P5; A0/A1 su fiksirani iznad.
+- Nema otvorenih odluka za odobreni D-047 P1/P5 scope.
