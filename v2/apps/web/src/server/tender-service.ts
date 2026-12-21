@@ -29,6 +29,7 @@ import {
 } from "./tender-status";
 import { mapTenderRow, TENDER_SELECT, type TenderRow } from "./tender-map";
 import { blockingChecklistItems } from "@gradix/domain";
+import { createManualTenderPriceRevision } from "./tender-pricing";
 
 export type { TenderRow } from "./tender-map";
 export type TenderActor = TenderScopeActor & { roles: readonly Role[] };
@@ -67,7 +68,7 @@ export type TenderPatchInput = {
   portalName?: string | null;
   externalRef?: string | null;
   estimatedValueAmount?: string | null;
-  /** Razlog ručne izmjene cijene (kad `price_source='MANUAL'`). */
+  /** Obavezan razlog samo kad PATCH mijenja ponuđeni iznos. */
   priceReason?: string | null;
 };
 
@@ -479,8 +480,14 @@ export async function patchTender(
   if (!can(actor.roles, "tenders.manage")) return { outcome: "FORBIDDEN", code: "ROLE" };
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
     if (!await tenderRecordAllowed(client, actor, id, true)) return tenderDenied(actor);
-    const current = await client.query<{ status: string }>(
-      `SELECT status FROM public.tenders WHERE id = $1 AND company_id = $2 FOR UPDATE`,
+    const current = await client.query<{
+      status: string;
+      submitted_value_cents: string;
+      currency_code: string;
+      current_revision: number;
+    }>(
+      `SELECT status, submitted_value_cents::text, currency_code, current_revision
+         FROM public.tenders WHERE id = $1 AND company_id = $2 FOR UPDATE`,
       [id, actor.companyId],
     );
     const before = current.rows[0];
@@ -489,24 +496,18 @@ export async function patchTender(
     }
 
     let cents: string | null = null;
-    let currency: string | null = null;
     let estimatedCents: string | null = null;
     if (
       input.submittedValueAmount !== undefined ||
       input.currencyCode !== undefined ||
       input.estimatedValueAmount !== undefined
     ) {
-      const currentRow = await client.query<{ currency_code: string }>(
-        `SELECT currency_code FROM public.tenders WHERE id = $1 AND company_id = $2`,
-        [id, actor.companyId],
-      );
-      const cur = (input.currencyCode ?? currentRow.rows[0]?.currency_code ?? "BAM") as Currency;
+      const cur = (input.currencyCode ?? before.currency_code ?? "BAM") as Currency;
       if (!isCurrency(cur)) return { outcome: "VALIDATION_FAILED", message: "Nepodržana valuta." };
       if (input.submittedValueAmount !== undefined) {
         const value = parseValue(input.submittedValueAmount, cur);
         if ("error" in value) return { outcome: "VALIDATION_FAILED", message: value.error };
         cents = value.cents.toString();
-        currency = value.currency;
       }
       if (input.estimatedValueAmount !== undefined) {
         if (input.estimatedValueAmount === null) {
@@ -519,18 +520,27 @@ export async function patchTender(
       }
     }
 
-    /* Ručna izmjena ponuđene vrijednosti mijenja izvor cijene na `MANUAL` i traži razlog
-       (§1.3/12). Bez toga bi izvedena i prepisana cijena izgledale isto, a marža bi bila
-       izračunata iz broja koji nije iz kalkulacije. */
-    if (cents !== null) {
-      if (!input.priceReason || input.priceReason.trim().length < 3) {
-        return {
-          outcome: "VALIDATION_FAILED",
-          code: "TENDER_PRICE_APPROVAL_REQUIRED",
-          message: "Ručna izmjena ponuđene vrijednosti traži razlog (najmanje 3 znaka).",
-        };
-      }
+    const requestedCurrency = input.currencyCode ?? before.currency_code;
+    if (requestedCurrency !== before.currency_code) {
+      return {
+        outcome: "VALIDATION_FAILED",
+        message: "Valutu ponude nije moguće mijenjati kroz PATCH tendera.",
+      };
     }
+    const manualPriceChanged = cents !== null && cents !== before.submitted_value_cents;
+    if (manualPriceChanged && !can(actor.roles, "tenders.price.manage")) {
+      return { outcome: "FORBIDDEN", code: "ROLE", message: "Nemate pravo izmjene ponuđene cijene." };
+    }
+    if (manualPriceChanged && (!input.priceReason || input.priceReason.trim().length < 3)) {
+      return {
+        outcome: "VALIDATION_FAILED",
+        code: "TENDER_PRICE_APPROVAL_REQUIRED",
+        message: "Ručna izmjena ponuđene vrijednosti traži razlog (najmanje 3 znaka).",
+      };
+    }
+    const onlyUnchangedPrice = cents !== null && !manualPriceChanged &&
+      Object.keys(input).every((key) => key === "submittedValueAmount" || key === "priceReason");
+    if (onlyUnchangedPrice) return { outcome: "OK", id };
 
     if (input.externalRef?.trim()) {
       const taken = await client.query(
@@ -547,30 +557,33 @@ export async function patchTender(
       }
     }
 
+    if (manualPriceChanged && cents !== null) {
+      const revision = await createManualTenderPriceRevision(client, actor, id, {
+        offeredValueCents: cents,
+        reason: input.priceReason!.trim(),
+      });
+      if (revision.outcome !== "OK") return revision;
+    }
+
     await client.query(
       `UPDATE public.tenders SET
          title = COALESCE($3, title), partner_id = COALESCE($4, partner_id),
-         submitted_value_cents = COALESCE($5::bigint, submitted_value_cents),
-         currency_code = COALESCE($6, currency_code),
-         price_source = CASE WHEN $5::bigint IS NULL THEN price_source ELSE 'MANUAL' END,
-         note = CASE WHEN $7::boolean THEN $8 ELSE note END,
-         deadline_at = CASE WHEN $9::boolean THEN $10::timestamptz ELSE deadline_at END,
-         questions_deadline_at = CASE WHEN $11::boolean THEN $12::timestamptz ELSE questions_deadline_at END,
-         site_visit_at = CASE WHEN $13::boolean THEN $14::timestamptz ELSE site_visit_at END,
-         opened_at = CASE WHEN $15::boolean THEN $16::timestamptz ELSE opened_at END,
-         source = CASE WHEN $17::boolean THEN $18 ELSE source END,
-         portal_name = CASE WHEN $19::boolean THEN $20 ELSE portal_name END,
-         external_ref = CASE WHEN $21::boolean THEN $22 ELSE external_ref END,
-         estimated_value_cents = CASE WHEN $23::boolean THEN $24::bigint ELSE estimated_value_cents END,
-         updated_by = $25, updated_at = clock_timestamp()
+         note = CASE WHEN $5::boolean THEN $6 ELSE note END,
+         deadline_at = CASE WHEN $7::boolean THEN $8::timestamptz ELSE deadline_at END,
+         questions_deadline_at = CASE WHEN $9::boolean THEN $10::timestamptz ELSE questions_deadline_at END,
+         site_visit_at = CASE WHEN $11::boolean THEN $12::timestamptz ELSE site_visit_at END,
+         opened_at = CASE WHEN $13::boolean THEN $14::timestamptz ELSE opened_at END,
+         source = CASE WHEN $15::boolean THEN $16 ELSE source END,
+         portal_name = CASE WHEN $17::boolean THEN $18 ELSE portal_name END,
+         external_ref = CASE WHEN $19::boolean THEN $20 ELSE external_ref END,
+         estimated_value_cents = CASE WHEN $21::boolean THEN $22::bigint ELSE estimated_value_cents END,
+         updated_by = $23, updated_at = clock_timestamp()
        WHERE id = $1 AND company_id = $2`,
       [
         id,
         actor.companyId,
         input.title?.trim() ?? null,
         input.partnerId ?? null,
-        cents,
-        currency,
         input.note !== undefined,
         input.note === undefined ? null : input.note,
         input.deadlineAt !== undefined,
@@ -607,8 +620,8 @@ export async function patchTender(
       entityId: id,
       metadata: {
         status: input.status ?? before.status,
-        manualPrice: cents !== null,
-        priceReason: cents !== null ? input.priceReason?.trim() : null,
+        manualPrice: manualPriceChanged,
+        priceReason: manualPriceChanged ? input.priceReason?.trim() : null,
       },
     });
     return { outcome: "OK", id };

@@ -7,7 +7,8 @@ import { tenderRecordAllowed, tenderDenied } from "./tender-scope";
  *
  *  - **Cijena se ne prepisuje, nego revidira.** Svaka promjena ponuđene vrijednosti je novi
  *    red u `tender_price_revisions`; odobrena revizija je jedini dokaz šta je poslano
- *    naručiocu. Zato nema `PATCH cijene` — postoji `POST /price-revisions`.
+ *    naručiocu. Kalkulacija ide kroz `POST /price-revisions`, a ručni PATCH poziva isti
+ *    append-only tok i ne može direktno prepisati ponuđeni iznos.
  *  - **Prag odobrenja je dva uslova** (izmjena > 5 % ILI marža ispod minimuma firme), i
  *    računa se u domeni (`priceChangeCheck`), ne u UI-u.
  *  - **Marža se ne šalje onome ko je ne smije vidjeti.** ACCOUNTANT dobija stavke i trošak,
@@ -806,6 +807,137 @@ export async function createTenderPriceRevision(
       offeredValueAmount: toAmountString({ cents: calculation.offeredValueCents, currency }),
     };
   });
+}
+
+/**
+ * Ručni iznos iz PATCH-a ulazi u isti append-only revizijski tok kao kalkulacija.
+ * Cijena po trošku daje njen stvarni markup za prag minimalne marže; ne nasljeđuje se
+ * procenat stare revizije jer bi to odobrilo ručno sniženu ponudu po tuđem markup-u.
+ */
+export async function createManualTenderPriceRevision(
+  client: PoolClient,
+  actor: TenderActor,
+  tenderId: string,
+  input: { offeredValueCents: string; reason: string },
+): Promise<PricingOutcome<{ revision: number; needsApproval: boolean; offeredValueAmount: string }>> {
+  if (!can(actor.roles, "tenders.price.manage")) {
+    return { outcome: "FORBIDDEN", code: "ROLE", message: "Nemate pravo izmjene ponuđene cijene." };
+  }
+  if (!/^\d{1,12}$/.test(input.offeredValueCents)) {
+    return { outcome: "VALIDATION_FAILED", message: "Neispravan ručni iznos ponude." };
+  }
+  const reason = input.reason.trim();
+  if (reason.length < 3 || reason.length > 1000) {
+    return {
+      outcome: "VALIDATION_FAILED",
+      code: "TENDER_PRICE_APPROVAL_REQUIRED",
+      message: "Ručna izmjena ponuđene vrijednosti traži razlog (najmanje 3 znaka).",
+    };
+  }
+  if (!await tenderRecordAllowed(client, actor, tenderId, true)) return tenderDenied(actor);
+
+  const tender = await client.query<{ status: string; currency_code: string }>(
+    `SELECT status, currency_code FROM public.tenders WHERE id = $1 AND company_id = $2 FOR UPDATE`,
+    [tenderId, actor.companyId],
+  );
+  const tenderRow = tender.rows[0];
+  const currency = tenderRow?.currency_code as Currency | undefined;
+  if (!currency || !isCurrency(currency)) {
+    return { outcome: "NOT_FOUND", message: "Tender nije pronađen." };
+  }
+
+  const boq = await client.query<{ quantity: string; unit_cost_cents: string }>(
+    `SELECT quantity::text, unit_cost_cents FROM public.tender_boq_items
+      WHERE company_id = $1 AND tender_id = $2`,
+    [actor.companyId, tenderId],
+  );
+  const resources = await client.query<{ quantity: string; unit_cost_cents: string }>(
+    `SELECT quantity::text, unit_cost_cents FROM public.tender_resources
+      WHERE company_id = $1 AND tender_id = $2`,
+    [actor.companyId, tenderId],
+  );
+  const params = await loadCalculationParams(client, actor.companyId, tenderId);
+  const costs = calculateTender({
+    boq: boq.rows.map((row) => ({ quantity: row.quantity, unitCostCents: CENTS(row.unit_cost_cents) })),
+    resources: resources.rows.map((row) => ({ quantity: row.quantity, unitCostCents: CENTS(row.unit_cost_cents) })),
+    markupPct: params.markupPct,
+    riskReservePct: params.riskReservePct,
+    discountPct: params.discountPct,
+  });
+  const offered = BigInt(input.offeredValueCents);
+  const delta = offered - costs.directCostCents;
+  const absoluteDelta = delta < 0n ? -delta : delta;
+  const markupHundredths = costs.directCostCents === 0n
+    ? 0n
+    : (absoluteDelta * 10_000n + costs.directCostCents / 2n) / costs.directCostCents;
+  if (markupHundredths > 100_000n) {
+    return { outcome: "VALIDATION_FAILED", message: "Ručni iznos daje nevažeću maržu." };
+  }
+  const markupPct = formatPercent(delta < 0n ? -markupHundredths : markupHundredths);
+
+  const previous = await client.query<{ offered_value_cents: string }>(
+    `SELECT offered_value_cents FROM public.tender_price_revisions
+      WHERE company_id = $1 AND tender_id = $2 ORDER BY revision DESC LIMIT 1`,
+    [actor.companyId, tenderId],
+  );
+  const previousCents = previous.rows[0] ? CENTS(previous.rows[0].offered_value_cents) : null;
+  const check = priceChangeCheck(previousCents, offered, markupPct, { minMarkupPct: params.minMarkupPct });
+  const nextRevision = Number((await client.query<{ n: string }>(
+    `SELECT COALESCE(MAX(revision), 0)::text AS n FROM public.tender_price_revisions
+      WHERE company_id = $1 AND tender_id = $2`,
+    [actor.companyId, tenderId],
+  )).rows[0]!.n) + 1;
+  const autoApprove = !check.needsApproval;
+
+  await client.query(
+    `INSERT INTO public.tender_price_revisions
+       (id, company_id, tender_id, revision, direct_cost_cents, markup_pct, risk_reserve_pct,
+        discount_pct, offered_value_cents, currency_code, reason, approved_at, approved_by, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6::numeric,0,0,$7,$8,$9,$10,$11,$12)`,
+    [
+      `tpr_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
+      actor.companyId,
+      tenderId,
+      nextRevision,
+      costs.directCostCents.toString(),
+      markupPct,
+      offered.toString(),
+      currency,
+      reason,
+      autoApprove ? new Date().toISOString() : null,
+      autoApprove ? actor.userId : null,
+      actor.userId,
+    ],
+  );
+  await client.query(
+    `UPDATE public.tenders SET current_revision = $3, markup_pct = $4::numeric,
+            submitted_value_cents = $5::bigint, price_source = 'MANUAL',
+            updated_by = $6, updated_at = clock_timestamp()
+      WHERE id = $1 AND company_id = $2`,
+    [tenderId, actor.companyId, nextRevision, markupPct, offered.toString(), actor.userId],
+  );
+  await writeAudit(client, {
+    companyId: actor.companyId,
+    actorId: actor.userId,
+    actorEmail: null,
+    action: "tender.price_revised",
+    entityType: "tender",
+    entityId: tenderId,
+    metadata: {
+      revision: nextRevision,
+      manual: true,
+      needsApproval: check.needsApproval,
+      reasons: check.reasons,
+      changePct: check.changePct,
+    },
+  });
+
+  return {
+    outcome: "OK",
+    revision: nextRevision,
+    needsApproval: check.needsApproval,
+    offeredValueAmount: toAmountString({ cents: offered, currency }),
+  };
 }
 
 /**
