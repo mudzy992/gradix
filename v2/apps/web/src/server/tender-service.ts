@@ -269,9 +269,13 @@ async function changeStatus(
     deadline_at: Date | string | null;
     participate: boolean | null;
     decided_by: string | null;
+    current_revision: number;
+    submitted_value_cents: string;
+    currency_code: string;
   }>(
-    `SELECT deadline_at, participate, decided_by FROM public.tenders
-      WHERE id = $1 AND company_id = $2`,
+    `SELECT deadline_at, participate, decided_by, current_revision,
+            submitted_value_cents::text, currency_code
+       FROM public.tenders WHERE id = $1 AND company_id = $2`,
     [id, actor.companyId],
   );
   const row = current.rows[0]!;
@@ -325,7 +329,28 @@ async function changeStatus(
     }
   }
 
-  // (4) Izlazak iz toka traži ishod sa razlogom (§1.5/20).
+  // (4) Predaja smije koristiti samo odobrenu aktuelnu reviziju cijene (§1.3/13).
+  if (to === "SUBMITTED") {
+    const revision = Number(row.current_revision);
+    const approved = revision > 0
+      ? await client.query(
+          `SELECT 1 FROM public.tender_price_revisions
+            WHERE company_id = $1 AND tender_id = $2 AND revision = $3
+              AND approved_at IS NOT NULL
+              AND offered_value_cents = $4::bigint AND currency_code = $5`,
+          [actor.companyId, id, revision, row.submitted_value_cents, row.currency_code],
+        )
+      : { rowCount: 0 };
+    if (revision < 1 || (approved.rowCount ?? 0) === 0) {
+      return {
+        outcome: "CONFLICT",
+        code: "TENDER_PRICE_APPROVAL_REQUIRED",
+        message: "Prije predaje odobrite aktuelnu reviziju ponuđene cijene.",
+      };
+    }
+  }
+
+  // (5) Izlazak iz toka traži ishod sa razlogom (§1.5/20).
   if (TENDER_OUTCOME_STATUSES.includes(to)) {
     const outcome = await client.query<{ result: string; lost_reason: string | null }>(
       `SELECT result, lost_reason FROM public.tender_outcomes
