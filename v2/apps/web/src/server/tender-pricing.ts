@@ -746,6 +746,13 @@ export async function createTenderPriceRevision(
     const check = priceChangeCheck(previousCents, calculation.offeredValueCents, formatPercent(markup), {
       minMarkupPct: company.rows[0]?.min_markup_pct ?? "0.00",
     });
+    if (row.status === "SUBMITTED" && check.needsApproval) {
+      return {
+        outcome: "CONFLICT",
+        code: "TENDER_PRICE_APPROVAL_REQUIRED",
+        message: "Promjena koja traži dodatno odobrenje nije moguća dok je tender već predan.",
+      };
+    }
 
     const nextRevision = Number(
       (
@@ -882,6 +889,13 @@ export async function createManualTenderPriceRevision(
   );
   const previousCents = previous.rows[0] ? CENTS(previous.rows[0].offered_value_cents) : null;
   const check = priceChangeCheck(previousCents, offered, markupPct, { minMarkupPct: params.minMarkupPct });
+  if (tenderRow?.status === "SUBMITTED" && check.needsApproval) {
+    return {
+      outcome: "CONFLICT",
+      code: "TENDER_PRICE_APPROVAL_REQUIRED",
+      message: "Promjena koja traži dodatno odobrenje nije moguća dok je tender već predan.",
+    };
+  }
   const nextRevision = Number((await client.query<{ n: string }>(
     `SELECT COALESCE(MAX(revision), 0)::text AS n FROM public.tender_price_revisions
       WHERE company_id = $1 AND tender_id = $2`,
