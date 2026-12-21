@@ -137,28 +137,32 @@ describeDb("F7 tender rules (PostgreSQL)", () => {
     expect(audit.rows[0]?.n).toBe(0);
   });
 
-  it("DB guard rejects an unapproved price change after SUBMITTED", async () => {
-    const id = await tenderInPreparation(`DB guard nakon predaje ${RUN}`);
+  it.each([
+    { field: "submitted_value_cents", value: "9999" },
+    { field: "currency_code", value: "USD" },
+    { field: "current_revision", value: "2" },
+  ])("DB guard rejects an unapproved $field change after SUBMITTED", async ({ field, value }) => {
+    const id = await tenderInPreparation(`DB guard nakon predaje ${field} ${RUN}`);
     await admin.query(
       `UPDATE public.tenders SET status = 'SUBMITTED' WHERE company_id = $1 AND id = $2`,
       [companyA, id],
     );
     const before = await admin.query<{
-      status: string; current_revision: number; submitted_value_cents: string;
+      status: string; current_revision: number; submitted_value_cents: string; currency_code: string;
     }>(
-      `SELECT status, current_revision, submitted_value_cents::text
+      `SELECT status, current_revision, submitted_value_cents::text, currency_code
          FROM public.tenders WHERE company_id = $1 AND id = $2`,
       [companyA, id],
     );
 
     await expect(admin.query(
-      `UPDATE public.tenders SET submitted_value_cents = 9999 WHERE company_id = $1 AND id = $2`,
-      [companyA, id],
+      `UPDATE public.tenders SET ${field} = $3 WHERE company_id = $1 AND id = $2`,
+      [companyA, id, value],
     )).rejects.toThrow(/TENDER_PRICE_APPROVAL_REQUIRED/);
     const after = await admin.query<{
-      status: string; current_revision: number; submitted_value_cents: string;
+      status: string; current_revision: number; submitted_value_cents: string; currency_code: string;
     }>(
-      `SELECT status, current_revision, submitted_value_cents::text
+      `SELECT status, current_revision, submitted_value_cents::text, currency_code
          FROM public.tenders WHERE company_id = $1 AND id = $2`,
       [companyA, id],
     );
