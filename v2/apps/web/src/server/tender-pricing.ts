@@ -123,7 +123,9 @@ export async function listTenderBoq(
   actor: TenderActor,
   tenderId: string,
 ): Promise<TenderBoqItemRow[] | { code: "FORBIDDEN" | "NOT_FOUND"; message: string }> {
-  if (!can(actor.roles, "tenders.view")) return { code: "FORBIDDEN", message: "Nemate pravo pregleda." };
+  if (!can(actor.roles, "tenders.price.manage")) {
+    return { code: "FORBIDDEN", message: "Nemate pravo pregleda interne kalkulacije." };
+  }
   return withCompany(pool, toCompanyId(actor.companyId), async (client) => {
     if (!await tenderRecordAllowed(client, actor, tenderId, false)) return tenderDenied(actor);
     if (!(await tenderExists(client, actor.companyId, tenderId))) {

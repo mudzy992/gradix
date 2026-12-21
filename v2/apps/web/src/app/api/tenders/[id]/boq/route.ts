@@ -14,7 +14,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(request: NextRequest, context: Ctx): Promise<Response> {
   try {
-    const guardResult = await guard(request, "tenders.view");
+    const guardResult = await guard(request, "tenders.price.manage");
     if (!guardResult.ok) return guardResult.response;
     const { id } = await context.params;
     const items = await listTenderBoq(await getVerifiedPool(), tenderActor(guardResult.ctx), id);
