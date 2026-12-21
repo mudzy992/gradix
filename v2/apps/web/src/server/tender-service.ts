@@ -558,12 +558,19 @@ export async function patchTender(
       }
     }
 
+    await client.query("SAVEPOINT tender_patch");
+    const rollbackPatch = async (result: TenderOutcome): Promise<TenderOutcome> => {
+      await client.query("ROLLBACK TO SAVEPOINT tender_patch");
+      await client.query("RELEASE SAVEPOINT tender_patch");
+      return result;
+    };
+
     if (manualPriceChanged && cents !== null) {
       const revision = await createManualTenderPriceRevision(client, actor, id, {
         offeredValueCents: cents,
         reason: input.priceReason!.trim(),
       });
-      if (revision.outcome !== "OK") return revision;
+      if (revision.outcome !== "OK") return rollbackPatch(revision);
     }
 
     await client.query(
@@ -609,7 +616,7 @@ export async function patchTender(
 
     if (input.status !== undefined) {
       const changed = await changeStatus(client, actor, id, before.status, input.status, input);
-      if (changed.outcome !== "OK") return changed;
+      if (changed.outcome !== "OK") return rollbackPatch(changed);
     }
 
     await writeAudit(client, {
@@ -625,6 +632,7 @@ export async function patchTender(
         priceReason: manualPriceChanged ? input.priceReason?.trim() : null,
       },
     });
+    await client.query("RELEASE SAVEPOINT tender_patch");
     return { outcome: "OK", id };
   });
 }
