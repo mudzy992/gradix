@@ -29,7 +29,7 @@ import {
 } from "@gradix/domain";
 import { writeAudit } from "./audit";
 import { can } from "./permissions";
-import type { TenderActor } from "./tender-service";
+import type { TenderActor } from "./tender-actor";
 
 export type PricingOutcome<T> =
   | ({ outcome: "OK" } & T)

@@ -14,13 +14,14 @@
  *  - **Ishod je uslov za izlazak iz toka.** `LOST`/`WITHDRAWN`/`CANCELLED` traže razlog
  *    (§1.5/20) — bez njega statistika uspješnosti uči ništa.
  */
-import { tenderScope, tenderRecordAllowed, tenderDenied, type TenderScopeActor } from "./tender-scope";
+import { tenderScope, tenderRecordAllowed, tenderDenied } from "./tender-scope";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { companyId as toCompanyId, withCompany } from "@gradix/db";
 import { isCurrency, money, type Currency } from "@gradix/domain";
 import { writeAudit } from "./audit";
-import { can, type Role } from "./permissions";
+import { can } from "./permissions";
+import type { TenderActor } from "./tender-actor";
 import {
   assertTenderTransition,
   isTenderStatus,
@@ -32,7 +33,7 @@ import { blockingChecklistItems } from "@gradix/domain";
 import { createManualTenderPriceRevision } from "./tender-pricing";
 
 export type { TenderRow } from "./tender-map";
-export type TenderActor = TenderScopeActor & { roles: readonly Role[] };
+export type { TenderActor } from "./tender-actor";
 
 /** Izvor tendera (§1.2/7). */
 export const TENDER_SOURCES = ["PORTAL", "INVITATION", "DIRECT", "OTHER"] as const;
