@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { updatePartner } from "./partner-service";
 import { registerTenderAttachment } from "./tender-attachment-service";
 import { convertTenderToProject } from "./tender-convert";
+import { createTenderBoqItem, createTenderPriceRevision } from "./tender-pricing";
 import { createTenderWorld, newTenderId, walkToWon } from "./tender-lifecycle-fixtures";
 
 const appUrl = process.env.DATABASE_URL;
@@ -47,6 +48,81 @@ describeDb("F7 tender convert (PostgreSQL)", () => {
       [companyA, id],
     );
     expect(audit.rowCount).toBe(1);
+  });
+
+  it("prenosi zadnju odobrenu vrijednost i BOQ cijenu bez troška; retry ne duplira projekat", async () => {
+    const id = await newTenderId(app, owner, partnerA, `P6 vrijednost ${RUN}`);
+    expect(await createTenderBoqItem(app, owner, id, {
+      code: "COST-01",
+      description: "Stavka sa internim troškom",
+      unit: "m3",
+      quantity: "10",
+      unitCostAmount: "100.00",
+      unitPriceAmount: "125.00",
+    })).toMatchObject({ outcome: "OK" });
+    expect(await walkToWon(app, owner, id)).toMatchObject({ ok: true });
+
+    // Nova, veća od 5% promjena postaje current, ali čeka odobrenje; konverzija i dalje
+    // mora koristiti zadnju odobrenu ponudu (revizija 1), nikad pending reviziju 2.
+    expect(await createTenderPriceRevision(app, owner, id, {
+      markupPct: "20", riskReservePct: "0", discountPct: "20", reason: "Čeka odobrenje",
+    })).toMatchObject({ outcome: "OK", revision: 2, needsApproval: true, offeredValueAmount: "960.00" });
+
+    const converted = await convertTenderToProject(app, owner, id);
+    expect(converted).toMatchObject({ outcome: "OK", summary: { boqItems: 1, phases: 1 } });
+    if (converted.outcome !== "OK") return;
+    const project = await admin.query<{
+      contract_value_cents: string; currency_code: string;
+    }>(
+      `SELECT contract_value_cents::text, currency_code FROM public.projects
+        WHERE company_id = $1 AND id = $2`,
+      [companyA, converted.projectId],
+    );
+    expect(project.rows[0]).toEqual({ contract_value_cents: "120000", currency_code: "BAM" });
+
+    const phases = await admin.query<{ code: string; name: string; weight: number }>(
+      `SELECT code, name, weight FROM public.project_phases
+        WHERE company_id = $1 AND project_id = $2 ORDER BY sort_order`,
+      [companyA, converted.projectId],
+    );
+    expect(phases.rows).toEqual([{ code: "IZV", name: "Izvođenje", weight: 1 }]);
+
+    const boq = await admin.query<{
+      code: string; quantity_planned: string; unit_price_cents: string; has_unit_cost: boolean;
+    }>(
+      `SELECT code, quantity_planned::text, unit_price_cents::text,
+              to_jsonb(pbi) ? 'unit_cost_cents' AS has_unit_cost
+         FROM public.project_boq_items pbi WHERE company_id = $1 AND project_id = $2`,
+      [companyA, converted.projectId],
+    );
+    expect(boq.rows).toEqual([{
+      code: "COST-01", quantity_planned: "10.000", unit_price_cents: "12500", has_unit_cost: false,
+    }]);
+
+    const beforeRetry = await admin.query<{ projects: number; boq: number; phases: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM public.projects WHERE company_id = $1 AND id = $2) AS projects,
+         (SELECT count(*)::int FROM public.project_boq_items WHERE company_id = $1 AND project_id = $2) AS boq,
+         (SELECT count(*)::int FROM public.project_phases WHERE company_id = $1 AND project_id = $2) AS phases`,
+      [companyA, converted.projectId],
+    );
+    expect(await convertTenderToProject(app, owner, id)).toMatchObject({
+      outcome: "CONFLICT", code: "ALREADY_CONVERTED",
+    });
+    const afterRetry = await admin.query<{ projects: number; boq: number; phases: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM public.projects WHERE company_id = $1 AND id = $2) AS projects,
+         (SELECT count(*)::int FROM public.project_boq_items WHERE company_id = $1 AND project_id = $2) AS boq,
+         (SELECT count(*)::int FROM public.project_phases WHERE company_id = $1 AND project_id = $2) AS phases`,
+      [companyA, converted.projectId],
+    );
+    expect(afterRetry.rows[0]).toEqual(beforeRetry.rows[0]);
+    const audit = await admin.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM public.audit_events
+        WHERE company_id = $1 AND entity_id = $2 AND action = 'tender.converted'`,
+      [companyA, id],
+    );
+    expect(audit.rows[0]?.n).toBe(1);
   });
 
   it("drugi convert je ALREADY_CONVERTED i ne pravi drugi projekat", async () => {

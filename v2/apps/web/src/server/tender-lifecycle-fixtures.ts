@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { listTenderChecklist, patchTenderChecklistItem, seedTenderChecklist } from "./tender-checklist-service";
 import { putTenderOutcome } from "./tender-outcome-service";
-import { createTender, decideTenderParticipation, patchTender, type TenderActor } from "./tender-service";
+import { createTender, decideTenderParticipation, getTender, patchTender, type TenderActor } from "./tender-service";
+import { createTenderPriceRevision } from "./tender-pricing";
 
 export type TenderWorld = {
   run: string;
@@ -69,14 +70,14 @@ export function createTenderWorld(): TenderWorld {
       await admin.query(`DELETE FROM public.tender_checklist_items WHERE company_id = ANY($1)`, [companies]);
       await admin.query(`DELETE FROM public.obligations WHERE company_id = ANY($1)`, [companies]);
       await admin.query(`DELETE FROM public.tenders WHERE company_id = ANY($1)`, [companies]);
-      /* Konverzija pravi projekat sa fazama, predmjerom i dodjelama — sve to nosi RESTRICT
-         prema `projects`, pa teardown ide od najdubljeg prema projektu. */
+      /* Konverzija pravi predmjer, faze i dodjele: BOQ stavke imaju RESTRICT prema fazi
+         (i projektu), a faze/dodjele prema projektu. Briši zavisnosti ovim redom, od najdublje. */
       await admin.query(
-        `DELETE FROM public.project_phases WHERE company_id = ANY($1)`,
+        `DELETE FROM public.project_boq_items WHERE company_id = ANY($1)`,
         [companies],
       );
       await admin.query(
-        `DELETE FROM public.project_boq_items WHERE company_id = ANY($1)`,
+        `DELETE FROM public.project_phases WHERE company_id = ANY($1)`,
         [companies],
       );
       await admin.query(
@@ -107,6 +108,22 @@ export async function walkToWon(
   tenderId: string,
   options: { leaveMissing?: boolean } = {},
 ): Promise<{ ok: boolean; step: string; code?: string; message?: string }> {
+  // A submitted tender now requires an approved current revision. Seed that prerequisite
+  // once for ordinary lifecycle tests; an explicitly pending revision is left untouched.
+  const tender = await getTender(pool, actor, tenderId);
+  if (!tender) return { ok: false, step: "tender", code: "NOT_FOUND" };
+  if (tender.currentRevision === 0) {
+    const pricing = await createTenderPriceRevision(pool, actor, tenderId, {
+      markupPct: "20.00",
+      riskReservePct: "0.00",
+      discountPct: "0.00",
+      reason: "Test: odobrena cijena prije predaje",
+    });
+    if (pricing.outcome !== "OK") {
+      return { ok: false, step: "price", code: pricing.code, message: pricing.message };
+    }
+  }
+
   const steps: Array<() => Promise<{ outcome: string; code?: string; message?: string }>> = [
     async () => patchTender(pool, actor, tenderId, { status: "GO_NO_GO" }),
     async () => decideTenderParticipation(pool, actor, tenderId, { participate: true, reason: "Idemo" }),

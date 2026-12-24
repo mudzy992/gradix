@@ -80,6 +80,38 @@ export async function createTender(
   return { id, title };
 }
 
+/** Ensure a current price revision exists; never auto-approve an already pending revision. */
+export async function ensureTenderPriceRevision(page: Page, tenderId: string): Promise<void> {
+  const detail = await apiGet(page, `/api/tenders/${tenderId}`);
+  expect(detail.status, `tenders.get ${detail.status}`).toBe(200);
+  const tenderData = (detail.body as { data?: { currentRevision?: number } }).data;
+  const currentRevision = Number(tenderData?.currentRevision ?? 0);
+
+  const list = await apiGet(page, `/api/tenders/${tenderId}/price-revisions`);
+  expect(list.status, `tenders.price-revisions ${list.status}`).toBe(200);
+  const listData = (list.body as {
+    data?: { revisions?: Array<{ revision: number; approvedAt: string | null }> };
+  }).data;
+  const revisions = listData?.revisions ?? [];
+
+  if (currentRevision > 0) {
+    const current = revisions.find((revision) => revision.revision === currentRevision);
+    expect(current, `current revision ${currentRevision} exists`).toBeTruthy();
+    // A pending revision is intentional test state; leave it pending so the SUBMITTED guard
+    // can reject it rather than making fixture setup silently approve the price.
+    return;
+  }
+
+  const created = await readData(page, "POST", `/api/tenders/${tenderId}/price-revisions`, {
+    markupPct: "20.00",
+    riskReservePct: "0.00",
+    discountPct: "0.00",
+    reason: "E2E: odobrena cijena prije predaje",
+  }, "tenders.price-revisions.create");
+  expect(Number(created.revision ?? 0), "seed revision id").toBeGreaterThan(0);
+  expect(created.needsApproval, "seed price should not bypass price approval").toBe(false);
+}
+
 export async function patchTenderStatus(
   page: Page,
   tenderId: string,
@@ -141,6 +173,7 @@ export async function putTenderOutcome(
  * evaluacija → ishod → dobijeno. Jedan pomoćnik, jer bi pet testova ponavljalo isti niz.
  */
 export async function walkTenderToWon(page: Page, tenderId: string): Promise<void> {
+  await ensureTenderPriceRevision(page, tenderId);
   await patchTenderStatus(page, tenderId, "GO_NO_GO");
   await decideTender(page, tenderId, true);
   await patchTenderStatus(page, tenderId, "PREPARATION", {

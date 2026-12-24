@@ -47,3 +47,4 @@ D-044 | 2026-11-27 | M06 | KREĆEMO U KODIRANJE: 6 — vlasnik; obim P1, P2, P3,
 D-045 | 2026-12-12 | M05 | KREĆEMO U KODIRANJE: 5 — vlasnik; obim P1, P3; P2 nije odobren.
 D-046 | 2026-11-27 | M05 | KREĆEMO U KODIRANJE: 5 — vlasnik; P2 odobren pod opcijom A; "Potvrđujem: P2 je odobren pod opcijom A. Kvar ispod praga je odmah APPROVED, revise nikad ne odobrava, jednak prag ostaje >=."
 D-047 | 2026-12-13 | M09 | KREĆEMO U KODIRANJE: 9 — obim: P1 (M09-F001, M09-F002, M09-F003) i P5; A0/A1 odluke ispod; P2, P3, P4, P6 NISU odobreni. Bez M6/M11/M12 koda, bez M7.
+D-048 | 2026-12-20 | M08 | KREĆEMO U KODIRANJE: 8 — obim: P0, P1, P2, P3 (M08-F001, F002, F003, F004), P5 (testovi) i P6 (verifikacija M6 konverzije); P4 (naručilac/partner_roles) i P7 (podsjetnik garancije/M12) NISU odobreni. Bez M6/M11/M12 koda, bez M7.
