@@ -167,8 +167,8 @@ test.describe("evidencija deep", { tag: ["@deep", "@deep-evidencija"] }, () => {
     expectApiError(denied, "FORBIDDEN", "ACCOUNTANT BOQ access");
   });
 
-  test("M08 F002: predaja je blokirana do odobrenja aktuelne revizije", async ({ page }) => {
-    await loginApi(page, E2E_USERS.pm);
+  test("M08 F002: OWNER predaja je blokirana do odobrenja aktuelne revizije", async ({ page }) => {
+    await loginApi(page, E2E_USERS.owner);
     const tender = await createPricedTender(page);
     const pending = apiData<{ revision: number; needsApproval: boolean; offeredValueAmount: string }>(
       await apiPost(page, `/api/tenders/${tender.id}/price-revisions`, {
@@ -194,19 +194,15 @@ test.describe("evidencija deep", { tag: ["@deep", "@deep-evidencija"] }, () => {
       submittedValueAmount: "960.00",
     });
 
-    await logoutUi(page);
-    await loginApi(page, E2E_USERS.admin);
     apiData(
       await apiPost(page, `/api/tenders/${tender.id}/price-revisions/2/approve`, {}),
       "tenders.price-revisions.approve",
     );
-    await logoutUi(page);
-    await loginApi(page, E2E_USERS.pm);
     await patchTenderStatus(page, tender.id, "SUBMITTED");
   });
 
-  test("M08 F003: ručni iznos pravi MANUAL reviziju i prolazi OWNER/ADMIN odobrenje", async ({ page }) => {
-    await loginApi(page, E2E_USERS.pm);
+  test("M08 F003: OWNER ručni iznos pravi MANUAL reviziju i prolazi odobrenje", async ({ page }) => {
+    await loginApi(page, E2E_USERS.owner);
     const tender = await createPricedTender(page);
     const manual = await apiPatch(page, `/api/tenders/${tender.id}`, {
       submittedValueAmount: "1050.00",
@@ -236,8 +232,6 @@ test.describe("evidencija deep", { tag: ["@deep", "@deep-evidencija"] }, () => {
       approvedAt: null,
     });
 
-    await logoutUi(page);
-    await loginApi(page, E2E_USERS.admin);
     apiData(
       await apiPost(page, `/api/tenders/${tender.id}/price-revisions/2/approve`, {}),
       "tenders.price-revisions.approve manual",
@@ -305,10 +299,12 @@ test.describe("evidencija deep", { tag: ["@deep", "@deep-evidencija"] }, () => {
     );
     expect(boq.items[0]).toMatchObject({ code: "E2E-01", unit_price: "125.00" });
     expect("unit_cost" in boq.items[0]!).toBe(false);
+    // R7.5 HTTP route exposes the service outcome group (CONFLICT); the internal detail
+    // ALREADY_CONVERTED remains asserted by the service integration tests.
     expectApiError(
       await apiPost(page, `/api/tenders/${tender.id}/convert`, {}),
-      "ALREADY_CONVERTED",
-      "conversion retry",
+      "CONFLICT",
+      "HTTP conversion retry",
     );
   });
 });
