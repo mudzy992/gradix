@@ -70,14 +70,14 @@ export function createTenderWorld(): TenderWorld {
       await admin.query(`DELETE FROM public.tender_checklist_items WHERE company_id = ANY($1)`, [companies]);
       await admin.query(`DELETE FROM public.obligations WHERE company_id = ANY($1)`, [companies]);
       await admin.query(`DELETE FROM public.tenders WHERE company_id = ANY($1)`, [companies]);
-      /* Konverzija pravi projekat sa fazama, predmjerom i dodjelama — sve to nosi RESTRICT
-         prema `projects`, pa teardown ide od najdubljeg prema projektu. */
+      /* Konverzija pravi predmjer, faze i dodjele: BOQ stavke imaju RESTRICT prema fazi
+         (i projektu), a faze/dodjele prema projektu. Briši zavisnosti ovim redom, od najdublje. */
       await admin.query(
-        `DELETE FROM public.project_phases WHERE company_id = ANY($1)`,
+        `DELETE FROM public.project_boq_items WHERE company_id = ANY($1)`,
         [companies],
       );
       await admin.query(
-        `DELETE FROM public.project_boq_items WHERE company_id = ANY($1)`,
+        `DELETE FROM public.project_phases WHERE company_id = ANY($1)`,
         [companies],
       );
       await admin.query(
